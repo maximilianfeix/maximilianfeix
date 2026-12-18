@@ -285,3 +285,4 @@ fetched_at,project,source,package,period,window_start,window_end,value
 2026-12-18T03:31:42Z,dockdu,github,maximilianfeix/dockdu,all time,,,78
 2026-12-18T06:33:41Z,proxy-scraper,pypi,proxy-scraper-cli,30 days,2026-11-18,2026-12-17,999
 2026-12-18T06:33:41Z,spillage,pypi,spillage,30 days,2026-11-18,2026-12-17,47
+2026-12-18T09:26:47Z,hexvero,npm,hexvero,30 days,2026-11-17,2026-12-16,839
