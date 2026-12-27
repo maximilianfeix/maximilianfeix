@@ -26,9 +26,6 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: scripts/requirements.txt
-      - run: pip install -r scripts/requirements.txt
 
       - name: Build the figures and commit what changed
         env:
@@ -39,7 +36,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3; do
             python3 scripts/build_profile.py >> "$GITHUB_STEP_SUMMARY"
-            git add -A assets/stats-*.svg README.md data/
+            git add -A README.md data/
             if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
             git commit -m "Update profile figures"
             if git push; then exit 0; fi

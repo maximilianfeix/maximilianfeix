@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Draw the banner, the monogram and one figure per featured project.
+"""Draw one poster per featured project.
 
-Every figure shows data its project really produced. The data is in data/figures.json, each entry
+Every poster shows data its project really produced. The data is in data/figures.json, each entry
 with its source; how to capture it again is in docs/MAINTAINING.md. Nothing here uses the network,
 and the same input always gives the same files:
 
-    python3 scripts/render_figures.py                   # writes assets/brand/ and assets/figures/
+    python3 scripts/render_figures.py                   # writes assets/posters/*.svg
     python3 scripts/render_figures.py --sounds <dir>    # first re-read the waveforms from <dir>/<sound>.wav
 
-Each figure exists in four versions: light and dark, wide (880 units, desktop) and narrow (400, phones).
+The header and the repoville poster contain a screenshot; scripts/render_scenes.py makes those.
 """
 
 from __future__ import annotations
@@ -18,170 +18,166 @@ import array
 import json
 import sys
 import wave
+from html import escape
 from pathlib import Path
 
-from build_profile import DISPLAY, MONO, ROOT, SANS, THEMES, svg, text, text_width, write
+from build_profile import ROOT, write
 
 SOURCE = ROOT / "data" / "figures.json"
-BRAND = ROOT / "assets" / "brand"
-FIGURES = ROOT / "assets" / "figures"
-WIDE, NARROW = 880, 400
+POSTERS = ROOT / "assets" / "posters"
+W, H, PAD, LEFT = 420, 300, 5, 24
+INK = "#14172F"
 
 
-def rect(x: float, y: float, w: float, h: float, fill: str, extra: str = "") -> str:
+# ---------------------------------------------------------------- typesetting
+# Text is shaped with HarfBuzz and written out as outlines, so the panel looks the
+# same everywhere: GitHub serves SVGs as images, which can't load web fonts reliably.
+
+FONTS = ROOT / "fonts"
+_faces: dict = {}
+
+
+def _face(name: str):
+    if name not in _faces:
+        import uharfbuzz as hb
+        from fontTools.ttLib import TTFont
+        data = (FONTS / f"{name}.ttf").read_bytes()
+        font = hb.Font(hb.Face(data))
+        tt = TTFont(FONTS / f"{name}.ttf")
+        _faces[name] = (font, tt.getGlyphSet(), tt["head"].unitsPerEm, tt.getGlyphOrder())
+    return _faces[name]
+
+
+def text_width(s: str, font: str, size: float, tracking: float = 0) -> float:
+    return _shape(s, font, size, tracking)[1]
+
+
+def _shape(s: str, font: str, size: float, tracking: float):
+    import uharfbuzz as hb
+    hbfont, _, upem, order = _face(font)
+    buf = hb.Buffer()
+    buf.add_str(s)
+    buf.guess_segment_properties()
+    hb.shape(hbfont, buf, {"kern": True, "liga": True})
+    scale = size / upem
+    glyphs, x = [], 0.0
+    for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
+        glyphs.append((order[info.codepoint], x + pos.x_offset * scale, pos.y_offset * scale))
+        x += pos.x_advance * scale + tracking
+    return glyphs, x - tracking if glyphs else 0.0
+
+
+def text(s: str, x: float, y: float, font: str, size: float, fill: str,
+         anchor: str = "start", tracking: float = 0) -> str:
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    _, glyphset, upem, _ = _face(font)
+    glyphs, width = _shape(s, font, size, tracking)
+    x0 = x - {"start": 0, "middle": width / 2, "end": width}[anchor]
+    scale = size / upem
+    pen = SVGPathPen(glyphset, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
+    for name, gx, gy in glyphs:
+        glyphset[name].draw(TransformPen(pen, (scale, 0, 0, -scale, x0 + gx, y - gy)))
+    d = pen.getCommands()
+    return f'<path fill="{fill}" d="{d}"><title>{escape(s)}</title></path>' if d else ""
+
+
+DISPLAY, SANS, MONO = "Geist-SemiBold", "Geist-Regular", "GeistMono-Regular"
+
+
+# ---------------------------------------------------------------- posters
+
+def rect(x: float, y: float, w: float, h: float, fill: str = INK, extra: str = "") -> str:
     return f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{fill}"{extra}/>'
 
 
-def rule(y: float, width: float, c: dict) -> str:
-    return rect(0, y, width, 1, c["faint"])
+def poster(name: str, claim: tuple[str, str], colour: str, label: str, art: list[str]) -> str:
+    """A coloured card with the name on top; the art may run off its edges."""
+    head = [text(name, LEFT, 49, DISPLAY, 32, INK, tracking=-0.8)]
+    head += [text(line, LEFT, 76 + i * 21, SANS, 16, INK) for i, line in enumerate(claim)]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-PAD} {-PAD} {W + 2 * PAD} {H + 2 * PAD}" '
+            f'width="{W + 2 * PAD}" height="{H + 2 * PAD}" role="img" aria-label="{escape(label)}">\n'
+            f'<clipPath id="card"><rect width="{W}" height="{H}" rx="14"/></clipPath>\n<g clip-path="url(#card)">\n'
+            + "\n".join([rect(0, 0, W, H, colour), *head, *art]) + "\n</g>\n</svg>\n")
 
 
-# ---------------------------------------------------------------- banner and monogram
-
-def monogram(x: float, y: float, h: float, c: dict) -> str:
-    """M and F on one shared stem: the right leg of the M is the stem of the F."""
-    return (f'<g transform="translate({x:g} {y:g}) scale({h / 100:g})" fill="none" stroke-width="16">'
-            f'<path d="M8 100V8L45 62L82 8V100" stroke="{c["ink"]}" stroke-linejoin="bevel"/>'
-            f'<path d="M90 8H134M90 54H124" stroke="{c["accent"]}"/></g>')
-
-
-def banner(c: dict, narrow: bool):
-    name, claim = "Maximilian Feix", "Developer tools that show their evidence"
-    label = f"{name}. {claim}."
-    if narrow:
-        return NARROW, 172, label, [monogram(0, 4, 50, c), text(name, -2, 116, DISPLAY, 51, c["ink"], tracking=-2),
-                                    text(claim, 0, 152, SANS, 19.5, c["muted"])]
-    return WIDE, 136, label, [text(name, -4, 74, DISPLAY, 88, c["ink"], tracking=-3.6),
-                              text(claim, 0, 120, SANS, 26, c["muted"], tracking=-0.2),
-                              monogram(WIDE - 102, 13, 76, c)]
+def plinkfx(d: dict, colour: str):
+    """Three sounds on one time and one amplitude scale."""
+    sounds = [s for s in d["sounds"] if s["name"] in ("coin", "laser", "explosion")]
+    per_second, mid, half, x, art = 150, 182, 84, float(LEFT), []
+    for s in sounds:
+        step = s["seconds"] * per_second / len(s["peaks"])
+        top = [f"{x + i * step:.1f},{mid - max(hi, 0.012) * half:.1f}" for i, (_, hi) in enumerate(s["peaks"])]
+        low = [f"{x + i * step:.1f},{mid - min(lo, -0.012) * half:.1f}" for i, (lo, _) in enumerate(s["peaks"])]
+        art.append(f'<polygon points="{" ".join(top + low[::-1])}" fill="{INK}"/>')
+        art.append(text(s["name"], x, 277, MONO, 15, INK))
+        x += max(s["seconds"] * per_second, 46) + 20
+    return ("Game sound effects written as code,", "so a game ships no audio files."), "Waveforms of the sounds coin, laser and explosion.", art
 
 
-# ---------------------------------------------------------------- one figure per project
-
-def plinkfx(d: dict, c: dict, narrow: bool):
-    """Waveforms on one time and one amplitude scale, with the loudness the test suite checks."""
-    width = NARROW if narrow else WIDE
-    per_second, gap, half = (170, 24, 40) if narrow else (224, 33, 46)
-    out, x, y = [], 0.0, 0.0
-    for s in d["sounds"]:
-        w = max(s["seconds"] * per_second, 93)  # room for the label under a short sound
-        if x + w > width + 1:
-            x, y = 0.0, y + 2 * half + 74
-        mid, step = y + half, s["seconds"] * per_second / len(s["peaks"])
-        top = [f"{x + i * step:.1f},{mid - max(hi, 0.008) * half:.1f}" for i, (_, hi) in enumerate(s["peaks"])]
-        bottom = [f"{x + i * step:.1f},{mid - min(lo, -0.008) * half:.1f}" for i, (lo, _) in enumerate(s["peaks"])]
-        out.append(f'<polygon points="{" ".join(top + bottom[::-1])}" fill="{c["accent"]}"/>')
-        out.append(text(s["name"], x, y + 2 * half + 24, MONO, 15, c["ink"]))
-        out.append(text(f'{s["lufs"]:.1f} LUFS'.replace("-", "−"), x, y + 2 * half + 45, MONO, 14, c["muted"]))
-        x += w + gap
-    label = "Waveforms of five plinkfx sounds with their measured loudness: " + ", ".join(
-        f'{s["name"]} {s["lufs"]:.1f} LUFS' for s in d["sounds"]) + "."
-    return width, y + 2 * half + 50, label, out
-
-
-SIGN = {"+": "added", "−": "removed", "~": "changed", "?": "unknown"}
-
-
-def hexvero(d: dict, c: dict, narrow: bool):
-    """What changed between two builds, with what was read on each side."""
+def hexvero(d: dict, colour: str):
+    """The change list between two builds, one bar per change."""
     a, b = d["builds"]
-    out, label, head = [], [], 28
-    width, row_h, xa, xb = (NARROW, 48, 164, 284) if narrow else (WIDE, 36, 480, 680)
-    size = 14 if narrow else 15
-    out += [text(a, xa, 15, MONO, size, c["muted"]), text(b, xb, 15, MONO, size, c["muted"])]
-    for i, r in enumerate(d["rows"]):
-        y = head + i * row_h
-        mark = c["accent"] if r["sign"] in "+~" else c["muted"]
-        base = y + (39 if narrow else 24)  # baseline of the two build columns
-        out.append(rule(y, width, c))
-        out.append(text(r["sign"], 0, y + (20 if narrow else 24), MONO, 16, mark))
-        out.append(text(r["name"], 22, y + (20 if narrow else 24), MONO, 15 if narrow else 16, c["ink"]))
-        out.append(text(r["kind"], 22 if narrow else 320, base, SANS, 14 if narrow else 15.5, c["muted"]))
-        out.append(text(r["a"], xa, base, MONO, size, c["muted"]))
-        out.append(text(r["b"], xb, base, MONO, size, mark))
-        label.append(f'{r["kind"]} {r["name"]} {SIGN[r["sign"]]}')
-    return width, head + len(d["rows"]) * row_h, f"hexvero comparing {a} with {b}: " + "; ".join(label) + ".", out
+    art, y = [], 122
+    for r in d["rows"][:4]:
+        solid, tone = r["sign"] in "+~", INK
+        if solid:
+            art.append(rect(LEFT, y, W, 34))
+            tone = colour
+        else:
+            dash = ' stroke-dasharray="6 5"' if r["sign"] == "?" else ""
+            art.append(rect(LEFT + 1, y + 1, W, 32, "none", f' stroke="{INK}" stroke-width="2"{dash}'))
+        art.append(text(r["sign"], LEFT + 14, y + 23, MONO, 18, tone))
+        art.append(text(r["name"], LEFT + 40, y + 22.5, MONO, 16, tone))
+        y += 42
+    return ("What changed between two builds", "of an Electron app, with file and line."), f"Changes between builds {a} and {b} of an example app.", art
 
 
-def dockdu(d: dict, c: dict, narrow: bool):
+def dockdu(d: dict, colour: str):
     """The same disk, counted by docker system df and by dockdu, on one scale."""
-    width = NARROW if narrow else WIDE
-    size, small, step = (15, 14, 104) if narrow else (16, 14.5, 104)
-    df, own = d["df_mib"], d["total_mib"]
-    k = width / max(df, own)
-    base = d["images_mib"] + d["volumes_mib"]
-    out = []
-    for i, (name, total, mib, kind, note) in enumerate([
-        ("docker system df", df, d["shared_cache_mib"], "ghost",
-         "cache, counted twice" if narrow else "build cache, already counted in the images"),
-        ("dockdu", own, d["logs_mib"], "solid", "container logs" if narrow else "container logs, missing from df"),
-    ]):
-        y, x, w = i * step, base * k, mib * k
-        out.append(text(name, 0, y + 16, MONO, size, c["ink"]))
-        out.append(text(f"{total:.1f} MiB", width, y + 16, MONO, size, c["ink"], anchor="end"))
-        out.append(rect(0, y + 28, x - 2, 30, c["faint"]))
-        out.append(text("images and volumes", 0, y + 78, SANS, small, c["muted"]))
-        if kind == "ghost":
-            out.append(rect(x + 0.75, y + 28.75, w - 1.5, 28.5, "none",
-                            f' stroke="{c["muted"]}" stroke-width="1.5" stroke-dasharray="5 4"'))
-        else:
-            out.append(rect(x, y + 28, w, 30, c["accent"]))
-        out.append(text(note, x, y + 78, SANS, small, c["muted"] if kind == "ghost" else c["accent"]))
-    label = (f'docker system df reports {df:.1f} MiB, with {d["shared_cache_mib"]:.1f} MiB of build cache that is already '
-             f'counted in the images. dockdu reports {own:.1f} MiB, with {d["logs_mib"]:.1f} MiB of container logs that df leaves out.')
-    return width, step + 84, label, out
+    k = (W - 2 * LEFT) / d["total_mib"]
+    base = (d["images_mib"] + d["volumes_mib"]) * k
+    art = []
+    for y, name, total in ((126, "docker system df", d["df_mib"]), (208, "dockdu", d["total_mib"])):
+        art += [text(name, LEFT, y + 14, MONO, 15, INK), text(f"{total:.1f} MiB", W - LEFT, y + 14, MONO, 15, INK, anchor="end"),
+                rect(LEFT, y + 24, base - 3, 40, INK, ' fill-opacity="0.28"')]
+    art.append(rect(LEFT + base + 1, 151, d["shared_cache_mib"] * k - 2, 38, "none", f' stroke="{INK}" stroke-width="2" stroke-dasharray="6 5"'))
+    art.append(rect(LEFT + base, 232, d["logs_mib"] * k, 40))
+    art.append(text("container logs", LEFT + base + 12, 257, SANS, 16, colour))
+    art.append(text("counted twice", LEFT + base + 9, 175, SANS, 15, INK))
+    return ("Where Docker's disk space went,", "including what docker system df misses."), (
+        f'docker system df says {d["df_mib"]:.1f} MiB, dockdu {d["total_mib"]:.1f} MiB.'), art
 
 
-def proxy_scraper(d: dict, c: dict, narrow: bool):
-    """1,000 dots for the candidates of one run; a dot gets stronger with every check it passes."""
-    width, rows, cols = (NARROW, 20, 50) if narrow else (WIDE, 10, 100)
-    pitch = width / cols
-    r = pitch * 0.34
-    stages = d["stages"]
-    left = [round(s["count"] / stages[0]["count"] * 1000) for s in stages[1:]]  # dots still in after each check
-    fills = [c["faint"], c["mid"], c["ink"], c["accent"]]
-    dots: list = [[] for _ in fills]
+def proxy_scraper(d: dict, colour: str):
+    """1,000 dots for the candidates of one run; the solid ones passed every check."""
+    first, last = d["stages"][0]["count"], d["stages"][-1]["count"]
+    cols, pitch = 50, 7.5
+    good = round(last / first * 1000)
+    # spread the survivors over the field; they have no real position
+    solid = {(137 + i * 211) % 1000 for i in range(good)}
+    small, big = [], []
     for i in range(1000):
-        x, y = (i // rows + 0.5) * pitch, (i % rows + 0.5) * pitch
-        dots[sum(i < n for n in left)].append(
-            f"M{x - r:.1f} {y:.1f}a{r:.1f} {r:.1f} 0 1 0 {2 * r:.1f} 0a{r:.1f} {r:.1f} 0 1 0 {-2 * r:.1f} 0")
-    out = [f'<path fill="{fill}" d="{"".join(group)}"/>' for fill, group in zip(fills, dots)]
-    y0 = rows * pitch + 32
-    for i, s in enumerate(stages):
-        x, y = (0, y0 + i * 26) if narrow else (i * 222, y0)
-        out.append(f'<circle cx="{x + 5:g}" cy="{y - 5:.1f}" r="5" fill="{fills[i]}"/>')
-        out.append(text(f'{s["count"]:,}', x + 18, y, MONO, 14.5 if narrow else 16, c["ink"]))
-        out.append(text(s["label"], x + (92 if narrow else 18), y if narrow else y + 22, SANS, 14.5, c["muted"]))
-    per_dot = stages[0]["count"] // 1000
-    label = f"One proxy-scraper run, one dot per {per_dot} candidates: " + ", ".join(
-        f'{s["count"]:,} {s["label"]}' for s in stages) + "."
-    return width, y0 + (26 * 3 + 8 if narrow else 30), label, out
+        x, y, r = LEFT + (i % cols + 0.5) * pitch, 112 + (i // cols + 0.5) * pitch, 5.2 if i in solid else 2.4
+        (big if i in solid else small).append(f"M{x - r:.1f} {y:.1f}a{r} {r} 0 1 0 {2 * r:.1f} 0a{r} {r} 0 1 0 {-2 * r:.1f} 0")
+    art = [f'<path fill="{INK}" fill-opacity="0.3" d="{"".join(small)}"/>',
+           f'<path fill="{INK}" stroke="{colour}" stroke-width="3" d="{"".join(big)}"/>',
+           text(f"{first:,} candidates", LEFT, 285, MONO, 15, INK), text(f"{last:,} passed", W - LEFT, 285, MONO, 15, INK, anchor="end")]
+    return ("Checks public proxies every hour", "and publishes only what works."), f"One run: {first:,} candidates, {last:,} passed.", art
 
 
-def spillage(d: dict, c: dict, narrow: bool):
-    """The keys spillage found in a throwaway home, and how each one got into the log."""
-    width, row_h = (NARROW, 50) if narrow else (WIDE, 38)
-    out, label = [], []
+def spillage(d: dict, colour: str):
+    """The keys spillage found, blacked out the way it prints them."""
+    art = []
     for i, r in enumerate(d["found"]):
-        y = i * row_h
-        if i:
-            out.append(rule(y, width, c))
-        if narrow:
-            out.append(text(r["type"], 0, y + 21, SANS, 15.5, c["ink"]))
-            out.append(text(r["key"], width, y + 21, MONO, 14.5, c["accent"], anchor="end"))
-            out.append(text(f'{r["how"]}, {r["agent"]}', 0, y + 40, SANS, 14, c["muted"]))
-        else:
-            key_end = 220 + text_width(r["key"], MONO, 15)
-            out.append(text(r["type"], 0, y + 25, SANS, 16, c["ink"]))
-            out.append(text(r["key"], 220, y + 25, MONO, 15, c["accent"]))
-            out.append(rect(key_end + 6, y + 13, 440 - key_end - 6, 13, c["faint"]))  # the part that stays hidden
-            out.append(text(r["how"], 480, y + 25, SANS, 16, c["muted"]))
-            out.append(text(r["agent"], width, y + 25, SANS, 16, c["muted"], anchor="end"))
-        label.append(f'{r["type"]}, {r["how"]}, {r["agent"]} log')
-    return width, len(d["found"]) * row_h, "Fake keys spillage found in agent logs: " + "; ".join(label) + ".", out
+        y = 122 + i * 57
+        end = LEFT + text_width(r["key"].rstrip("…"), MONO, 27)
+        art += [text(r["key"].rstrip("…"), LEFT, y + 29, MONO, 27, INK), rect(end + 7, y + 4, W, 34)]
+    return ("Finds the API keys your coding agents", "left behind in their logs."), "Three fake keys, blacked out after their first characters.", art
 
 
-DRAW = {"plinkfx": plinkfx, "hexvero": hexvero, "dockdu": dockdu, "proxy-scraper": proxy_scraper, "spillage": spillage}
+DRAW = {"plinkfx": (plinkfx, "#FFC44D"), "hexvero": (hexvero, "#FF8A6B"), "dockdu": (dockdu, "#86BDFF"),
+        "proxy-scraper": (proxy_scraper, "#6FD9AE"), "spillage": (spillage, "#C3AEFF")}
 
 
 # ---------------------------------------------------------------- waveforms
@@ -220,15 +216,10 @@ def main() -> int:
         for s in data["plinkfx"]["sounds"]:
             s["seconds"], s["peaks"] = read_peaks(args.sounds / f'{s["name"]}.wav')
         write(SOURCE, compact(data) + "\n")
-    BRAND.mkdir(parents=True, exist_ok=True)
-    FIGURES.mkdir(parents=True, exist_ok=True)
-    for theme, c in THEMES.items():
-        for narrow in (False, True):
-            suffix = f"{theme}-narrow" if narrow else theme
-            write(BRAND / f"banner-{suffix}.svg", svg(*banner(c, narrow)))
-            for slug, draw in DRAW.items():
-                write(FIGURES / f"{slug}-{suffix}.svg", svg(*draw(data[slug], c, narrow)))
-        write(BRAND / f"monogram-{theme}.svg", svg(134, 100, "MF monogram", [monogram(0, 0, 100, c)]))
+    POSTERS.mkdir(parents=True, exist_ok=True)
+    for slug, (draw, colour) in DRAW.items():
+        claim, label, art = draw(data[slug], colour)
+        write(POSTERS / f"{slug}.svg", poster(slug, claim, colour, f'{slug}. {" ".join(claim)} {label}', art))
     return 0
 
 

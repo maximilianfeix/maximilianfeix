@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """Build the dynamic parts of the profile.
 
-- assets/stats-*.svg: three numbers about my public work
 - data/metrics.json: the last valid value of every version and download figure, with source and fetch time
 - data/downloads.csv: one dated row per successful download fetch, so growth can be shown later
-- README.md: the facts line of each project, the latest releases and the notes on the numbers,
-  between their markers
+- README.md: the facts line of each project, the pull request count, the latest releases and the
+  notes on the numbers, between their markers
 
-The banner and the project figures are drawn by scripts/render_figures.py from data/figures.json.
+The posters are drawn by scripts/render_figures.py from data/figures.json.
 
 Only public data is used. Runs in GitHub Actions (see .github/workflows/profile.yml),
-works locally too: `pip install -r scripts/requirements.txt`, then
-`GITHUB_TOKEN=$(gh auth token) EXCLUDE_OWNERS=… python3 scripts/build_profile.py`.
+works locally too: `GITHUB_TOKEN=$(gh auth token) EXCLUDE_OWNERS=… python3 scripts/build_profile.py`.
 
 Rules for the numbers: a failed fetch never becomes 0 and never overwrites the last valid value,
 which keeps the time it was fetched; download figures are fetched at most once per REFRESH.
@@ -30,7 +28,6 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
-from html import escape
 from pathlib import Path
 
 USER = "maximilianfeix"
@@ -369,107 +366,11 @@ def collect() -> Profile:
     return p
 
 
-# ---------------------------------------------------------------- typesetting
-# Text is shaped with HarfBuzz and written out as outlines, so the panel looks the
-# same everywhere: GitHub serves SVGs as images, which can't load web fonts reliably.
+# ---------------------------------------------------------------- sections of the README
 
-FONTS = ROOT / "fonts"
-_faces: dict = {}
-
-
-def _face(name: str):
-    if name not in _faces:
-        import uharfbuzz as hb
-        from fontTools.ttLib import TTFont
-        data = (FONTS / f"{name}.ttf").read_bytes()
-        font = hb.Font(hb.Face(data))
-        tt = TTFont(FONTS / f"{name}.ttf")
-        _faces[name] = (font, tt.getGlyphSet(), tt["head"].unitsPerEm, tt.getGlyphOrder())
-    return _faces[name]
-
-
-def text_width(s: str, font: str, size: float, tracking: float = 0) -> float:
-    return _shape(s, font, size, tracking)[1]
-
-
-def _shape(s: str, font: str, size: float, tracking: float):
-    import uharfbuzz as hb
-    hbfont, _, upem, order = _face(font)
-    buf = hb.Buffer()
-    buf.add_str(s)
-    buf.guess_segment_properties()
-    hb.shape(hbfont, buf, {"kern": True, "liga": True})
-    scale = size / upem
-    glyphs, x = [], 0.0
-    for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
-        glyphs.append((order[info.codepoint], x + pos.x_offset * scale, pos.y_offset * scale))
-        x += pos.x_advance * scale + tracking
-    return glyphs, x - tracking if glyphs else 0.0
-
-
-def text(s: str, x: float, y: float, font: str, size: float, fill: str,
-         anchor: str = "start", tracking: float = 0) -> str:
-    from fontTools.pens.svgPathPen import SVGPathPen
-    from fontTools.pens.transformPen import TransformPen
-    _, glyphset, upem, _ = _face(font)
-    glyphs, width = _shape(s, font, size, tracking)
-    x0 = x - {"start": 0, "middle": width / 2, "end": width}[anchor]
-    scale = size / upem
-    pen = SVGPathPen(glyphset, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
-    for name, gx, gy in glyphs:
-        glyphset[name].draw(TransformPen(pen, (scale, 0, 0, -scale, x0 + gx, y - gy)))
-    d = pen.getCommands()
-    return f'<path fill="{fill}" d="{d}"><title>{escape(s)}</title></path>' if d else ""
-
-
-# ---------------------------------------------------------------- stats panel
-
-# GitHub's own ink colours and one accent, a petrol cyan. See docs/DESIGN.md.
-THEMES = {
-    "light": dict(ink="#1F2328", muted="#59636E", mid="#8C959F", faint="#D1D9E0", accent="#0B7285"),
-    "dark": dict(ink="#F0F6FC", muted="#9198A1", mid="#7D8590", faint="#3D444D", accent="#5CC8DB"),
-}
-DISPLAY, SANS, MONO = "Geist-SemiBold", "Geist-Regular", "GeistMono-Regular"
-
-
-def fmt_int(n: int) -> str:
-    return f"{n:,}"
-
-
-def tiles(p: Profile) -> list[tuple[str, str]]:
-    return [(fmt_int(p.stars), "stars on my repositories"),
-            (fmt_int(p.prs), "pull requests merged upstream"),
-            (fmt_int(p.repos), "projects that merged them")]
-
-
-def svg(w: float, h: float, label: str, body: list[str]) -> str:
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:g} {h:g}" width="{w:g}" height="{h:g}" '
-            f'role="img" aria-label="{escape(label)}">\n' + "\n".join(body) + "\n</svg>\n")
-
-
-def render_stats(p: Profile, theme: str, narrow: bool = False) -> str:
-    """Three columns on wide screens, three rows on phones (assets/stats-*-narrow.svg)."""
-    c = THEMES[theme]
-    out = []
-    for i, (value, label) in enumerate(tiles(p)):
-        if narrow:
-            y = i * 52
-            out.append(text(value, 0, y + 36, DISPLAY, 38, c["ink"], tracking=-1.2))
-            out.append(text(label, 92, y + 35, SANS, 17, c["muted"]))
-        else:
-            x = i * 300
-            out.append(text(value, x, 46, DISPLAY, 50, c["ink"], tracking=-1.6))
-            out.append(text(label, x, 78, SANS, 17, c["muted"]))
-    w, h = (400, 152) if narrow else (880, 88)
-    return svg(w, h, ", ".join(f"{v} {l}" for v, l in tiles(p)) + ".", out)
-
-
-def render_stats_picture(p: Profile) -> str:
-    alt = ", ".join(f"{v} {l}" for v, l in tiles(p)) + "."
-    return f"""<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/stats-dark.svg">
-  <img src="./assets/stats-light.svg" alt="{escape(alt)}" width="100%">
-</picture>"""
+def render_stats(p: Profile) -> str:
+    return (f"**{p.prs} of my pull requests** have been merged into **{p.repos} projects** that other people maintain. "
+            "Five of the fixes, all with tests:")
 
 
 def render_shipped(p: Profile) -> str:
@@ -498,16 +399,12 @@ def main() -> int:
     p = collect()
     log: list = []
     m = update_metrics(p.now, log)
-    for theme in THEMES:
-        write(ROOT / "assets" / f"stats-{theme}.svg", render_stats(p, theme))
-        write(ROOT / "assets" / f"stats-{theme}-narrow.svg", render_stats(p, theme, narrow=True))
-
     readme = ROOT / "README.md"
     body = readme.read_text(encoding="utf-8")
     for pr in PROJECTS:
         body = replace_section(body, f"FACTS:{pr.slug}", render_facts(m, pr, p.repo_stars))
     body = replace_section(body, "SHIPPED", render_shipped(p))
-    body = replace_section(body, "STATS", render_stats_picture(p))
+    body = replace_section(body, "STATS", render_stats(p))
     body = replace_section(body, "NUMBERS", render_numbers_note(p, m))
     body = replace_section(body, "DATA", render_data(m))
     write(readme, body)

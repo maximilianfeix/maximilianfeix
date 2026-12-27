@@ -1,35 +1,19 @@
 # Design
 
-The idea: every tool here shows its evidence, so the profile does too. Each project gets one figure, drawn from data that project really produced. No stock graphics, no third-party widgets.
+One picture at the top, six posters, little text. Every poster is drawn from data its project really produced. No stock graphics, no third-party widgets.
 
 ## Pieces
 
-| Piece | Files | Rule |
+| Piece | File | Made by |
 |---|---|---|
-| Wordmark | `assets/brand/banner-*.svg` | Name in Geist SemiBold, claim in Geist Regular. Once, at the top. |
-| Monogram | `assets/brand/monogram-*.svg` | M and F share a stem: the right leg of the M is the stem of the F, whose arms carry the accent. |
-| Project figures | `assets/figures/<project>-*.svg` | One per featured project, data and source in `data/figures.json`. |
-| Stats | `assets/stats-*.svg` | Three numbers, near the end of the page. |
+| Header: my name above the repoville city at dusk | `assets/posters/header.webp` | `scripts/render_scenes.py` |
+| Poster for repoville | `assets/posters/repoville.webp` | `scripts/render_scenes.py` |
+| Posters for the other five projects | `assets/posters/<project>.svg` | `scripts/render_figures.py` from `data/figures.json` |
 
-## Colour
+## Rules
 
-| Role | Light | Dark | Used for |
-|---|---|---|---|
-| Ink | `#1F2328` | `#F0F6FC` | names, numbers |
-| Muted | `#59636E` | `#9198A1` | labels |
-| Mid | `#8C959F` | `#7D8590` | a chart tone between faint and ink, never text |
-| Faint | `#D1D9E0` | `#3D444D` | rules, the uninteresting part of a chart |
-| Accent | `#0B7285` | `#5CC8DB` | the one thing the figure is about |
-
-Ink, muted and faint are GitHub's own text and border colours, so figures sit on the page without a box. Backgrounds stay transparent. Ink, muted and accent have at least 4.5:1 contrast on GitHub's page background; faint never carries text. Meaning never depends on colour alone: a sign, a label or a legend says the same.
-
-## Type
-
-Geist and Geist Mono (OFL, in `fonts/`), written out as outlines, because an SVG shown as an image can't load fonts. Mono is for things that are code: names, paths, sizes.
-
-## Sizes
-
-- Wide figures are 880 units for GitHub's 846 px column, narrow ones 400 units for windows up to 1011 px (below that GitHub's column is too small for the wide ones). Narrow figures are laid out again, not scaled down.
-- Smallest text: 14 units.
-- Each figure repeats its content in the `alt` text, and the project is described in plain Markdown next to it.
-- The repoville city is the only thing that moves. It turns once and stops, and there is a still for `prefers-reduced-motion`.
+- **One colour per project**, one ink for everything on it: `#14172F`. plinkfx `#FFC44D`, hexvero `#FF8A6B`, dockdu `#86BDFF`, proxy-scraper `#6FD9AE`, spillage `#C3AEFF`, repoville `#F2DCC0`.
+- **The same file for light and dark.** Posters bring their own background, so they need no theme versions.
+- **No width conditions in `<picture>`.** For visitors with a fixed theme, GitHub replaces the whole `media` attribute of theme sources. Posters are 418 px wide instead: two fit next to each other in the 846 px column, and on phones they stack.
+- **Type:** Geist and Geist Mono (OFL, in `fonts/`), written out as outlines, because an SVG shown as an image can't load fonts. Mono is for code, names and sizes. Nothing smaller than 15 units.
+- **On a poster:** name, two short lines, one drawing. Everything else goes into the details at the end of the README.
