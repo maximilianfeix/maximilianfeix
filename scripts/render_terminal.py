@@ -27,7 +27,7 @@ ANSI_BG = {"41": "#FF4D5E", "42": "#3DDC97", "43": "#FFC24A", "44": "#5AA9FF", "
 
 # name: (command shown in the prompt, line ranges of the capture to show (1-based, inclusive), colours)
 SHOTS = {
-    "hexvero": ("npx hexvero analyze examples/notesdesk-1.4.0.asar", [(1, 12)],
+    "hexvero": ("npx hexvero demo", [(1, 17)],
                 dict(bg="#1B1D21", bar="#25282D", fg="#E6E3DC", accent="#F2B84B")),
     "spillage": ("spillage scan   # a throwaway home with the fake keys from its test suite", [(2, 12)],
                  dict(bg="#0E0F13", bar="#191A20", fg="#E9E7E2", accent="#FF6B4A")),

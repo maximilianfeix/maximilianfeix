@@ -1,0 +1,8 @@
+# generated files are compared byte for byte in the tests
+*.svg text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+# mostly CRLF from the csv module, left as it is; when two branches add rows, keep both
+data/downloads.csv -text merge=union

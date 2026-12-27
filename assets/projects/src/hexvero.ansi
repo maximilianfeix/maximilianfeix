@@ -1,35 +1,40 @@
-notesdesk-1.4.0.asar
-  asar · 6.1 KiB (6222 bytes) · sha256 875c2bb7fb7eebcd… · 88 ms
+What changed between notesdesk-1.4.0.asar and notesdesk-1.5.0.asar
+  Two builds of a small example Electron app, read statically. Nothing was executed.
 
-Summary
-  Electron ASAR: 4 JavaScript modules, 6 IPC channels
+  interfaces (2)
+    + preload.js::notesdesk::checkUpdate  @ b: preload.js:9, handler main.js:30 · link direct
+    - preload.js::notesdesk::openInShell  @ a: preload.js:9, handler main.js:30 · link direct
+  contextBridge (2)
+    + notesdesk::checkUpdate  @ b: preload.js:9
+    - notesdesk::openInShell  @ a: preload.js:9
+  ipcChannels (2)
+    + update:check  @ b: receiver main.js:30, sender preload.js:9
+    ? shell:open  @ a: receiver main.js:30, sender preload.js:9
+        the other side has values there that could not be resolved
+  windows (1)
+    ~ main.js::win  @ b: main.js:8
+        nodeIntegration: true → false, nodeIntegrationInEffect: "on" → "off", sandbox: false → true
+  webPreferences (2)
+    ~ main.js::win::nodeIntegration  @ b: main.js:14
+        value: true → false
+    ~ main.js::win::sandbox  @ b: main.js:15
+        value: false → true
+  endpoints (1)
+    + main.js::fetch::https://updates.notesdesk.example/latest.json  @ b: main.js:30 · literal
+  storage (1)
+    + renderer/app.bundle.js::localStorage::notesdesk.telemetry::read  @ b: renderer/app.bundle.js:15 · literal
+  urls (1)
+    + main.js::https://updates.notesdesk.example/latest.json  @ b: main.js:30 · literal
 
-Findings
-  ○ nodeIntegration: true in a BrowserWindow  @ main.js:14
-      contextIsolation is on for the same window, so page scripts do not get require(). Node integration keeps the renderer out of the Chromium sandbox.
-  ○ sandbox: false in a BrowserWindow  @ main.js:15
-      The renderer process runs without the Chromium sandbox.
-  ● 6 IPC channels  @ main.js:25
-      app:quit, notes:list, notes:save, settings:get, settings:set, shell:open (collections ipcChannels, ipc)
-  ● 6 members exposed to pages as window.notesdesk  @ preload.js:4
-      getSetting, setSetting, listNotes, saveNote, quit, openInShell (collection contextBridge)
-  ○ 1 preload script  @ main.js:12
-      preload.js
-  ○ 2 network endpoints read from the code  @ renderer/app.bundle.js:11
-      https://api.notesdesk.example/v1/notes/sync, https://telemetry.notesdesk.example/collect (collection endpoints)
-  ● 1 storage key read from the code  @ renderer/app.bundle.js:10
-      notesdesk.token (collection storage)
+  Window settings to review
+    main.js::win nodeIntegrationInEffect: on → off (less permissive)
+    main.js::win sandboxInEffect: off → on (less permissive)
 
-Collections
-  findings (7), modules (4), edges (1), externals (3), ipcChannels (6), webPreferences (4), windows (1), contextBridge (6), interfaces (6), ipc (13), endpoints (2), storage (1), urls (2)
-  hexvero collection <path> <name> to page through one
+  Not established
+    ! b: 1 IPC call(s) pass a channel that is not a literal or a constant that could be followed (a parameter, a computed value). They are in the collection ipc without a channel: ipcMain.handle at main.js:33 (evaluation stopped: runtime value: process). (ipc_channel_unresolved)
 
-Next
-  Which IPC channels can a page reach, and who handles them?
-    hexvero collection notesdesk-1.4.0.asar ipcChannels
-  What does the preload script expose to web content?
-    hexvero collection notesdesk-1.4.0.asar contextBridge
-  Which window settings are written, and where?
-    hexvero collection notesdesk-1.4.0.asar webPreferences
-  Which servers does the code talk to?
-    hexvero collection notesdesk-1.4.0.asar endpoints
+  Next
+    npx hexvero compare "hexvero-demo\notesdesk-1.4.0.asar" "hexvero-demo\notesdesk-1.5.0.asar" interfaces
+    npx hexvero compare "hexvero-demo\notesdesk-1.4.0.asar" "hexvero-demo\notesdesk-1.5.0.asar" --report report.md
+    npx hexvero check "hexvero-demo\notesdesk-1.4.0.asar" "hexvero-demo\notesdesk-1.5.0.asar" --policy "hexvero-demo\policy.json"
+    npx hexvero ui --demo --open
