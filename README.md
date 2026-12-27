@@ -1,7 +1,5 @@
 <h1>
 <picture>
-  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/brand/banner-dark-narrow.svg">
-  <source media="(max-width: 1011px)" srcset="./assets/brand/banner-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/banner-dark.svg">
   <img src="./assets/brand/banner-light.svg" alt="Maximilian Feix. Developer tools that show their evidence." width="100%">
 </picture>
@@ -18,8 +16,6 @@ I'm an application development apprentice at Hetzner in Germany and an open-sour
 Game sound effects written as code. Each sound is a short list of numbers that a 3 kB Web Audio player turns into audio, so a game ships no sound files. The tests measure the loudness of every sound (ITU-R BS.1770) against a target for its category and compare its samples with a stored hash.
 
 <picture>
-  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/plinkfx-dark-narrow.svg">
-  <source media="(max-width: 1011px)" srcset="./assets/figures/plinkfx-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/plinkfx-dark.svg">
   <img src="./assets/figures/plinkfx-light.svg" alt="Waveforms of five plinkfx sounds with their measured loudness: coin −16.1 LUFS, jump −16.1, laser −15.8, explosion −17.0, step-wood −20.4." width="100%">
 </picture>
@@ -35,8 +31,6 @@ TypeScript · [v0.3.0 on npm](https://www.npmjs.com/package/plinkfx) · 22,808 n
 Compares two builds of an Electron app and lists what changed: IPC channels, the preload bridge, window settings, network hosts. It reads the packaged files without running them and gives the file and line for each change. It runs as a CLI, a CI gate and an MCP server.
 
 <picture>
-  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/hexvero-dark-narrow.svg">
-  <source media="(max-width: 1011px)" srcset="./assets/figures/hexvero-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/hexvero-dark.svg">
   <img src="./assets/figures/hexvero-light.svg" alt="hexvero comparing builds 1.4.0 and 1.5.0 of an example app. Added: preload member notesdesk.checkUpdate and network host updates.notesdesk.example. Removed: preload member notesdesk.openInShell. Changed: nodeIntegration from true to false. Unknown: IPC channel shell:open." width="100%">
 </picture>
@@ -52,8 +46,6 @@ TypeScript · [v0.12.0 on npm](https://www.npmjs.com/package/hexvero) · **[Exam
 Shows where Docker's disk space went, including the container logs that <code>docker system df</code> leaves out, and which build cache is shared with images, so a prune may not free it. A single Go binary that never deletes anything.
 
 <picture>
-  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/dockdu-dark-narrow.svg">
-  <source media="(max-width: 1011px)" srcset="./assets/figures/dockdu-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/dockdu-dark.svg">
   <img src="./assets/figures/dockdu-light.svg" alt="One demo host, two totals. docker system df: 387.5 MiB, of which 140.7 MiB is build cache already counted in the images. dockdu: 462.9 MiB, including 216.1 MiB of container logs that df does not show." width="100%">
 </picture>
@@ -69,8 +61,6 @@ Go · [v0.5.0 on GitHub](https://github.com/maximilianfeix/dockdu/releases/tag/v
 Collects public HTTP and SOCKS proxies, tests up to 150,000 of them per run and publishes only those that pass, about once an hour. Each run also publishes how every check ended, failures included. Comes as a list, a Python API and a CLI.
 
 <picture>
-  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/proxy-scraper-dark-narrow.svg">
-  <source media="(max-width: 1011px)" srcset="./assets/figures/proxy-scraper-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/proxy-scraper-dark.svg">
   <img src="./assets/figures/proxy-scraper-light.svg" alt="One proxy-scraper run as 1,000 dots, one per 150 candidates. Of 150,000 candidates, 5,058 answered as a proxy, 2,024 passed a second request and 679 returned the test page unaltered." width="100%">
 </picture>
@@ -86,8 +76,6 @@ Python · [v1.34.0 on PyPI](https://pypi.org/project/proxy-scraper-cli/) · 1,18
 Coding agents keep their conversations on disk unencrypted, including any API keys that appear in them. spillage finds those keys in the logs of 14 agents, scrubs them from text logs, and installs hooks for Claude Code, Codex and Gemini CLI that block new leaks. Python standard library only, no network access.
 
 <picture>
-  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/spillage-dark-narrow.svg">
-  <source media="(max-width: 1011px)" srcset="./assets/figures/spillage-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/spillage-dark.svg">
   <img src="./assets/figures/spillage-light.svg" alt="Three fake keys found by spillage: a GitHub token pasted into a prompt in Claude Code, a Stripe secret key printed by a tool in Claude Code, and an Anthropic API key printed by a tool in Codex CLI." width="100%">
 </picture>
@@ -104,7 +92,6 @@ Turns a Git repository into a city: folders are districts, and each file is a bu
 
 <a href="https://maximilianfeix.github.io/repoville/r/maximilianfeix/repoville/">
   <picture>
-    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="./assets/city/city-night.jpg">
     <source media="(prefers-reduced-motion: reduce)" srcset="./assets/city/city-day.jpg">
     <source media="(prefers-color-scheme: dark)" srcset="./assets/city/city-night.webp">
     <img src="./assets/city/city-day.webp" alt="The repoville repository rendered as a voxel city by repoville itself. Opens the interactive city." width="100%">
@@ -156,8 +143,6 @@ Fixes I wrote for projects other people maintain, each merged with tests:
 
 <!--STATS:start-->
 <picture>
-  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/stats-dark-narrow.svg">
-  <source media="(max-width: 1011px)" srcset="./assets/stats-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/stats-dark.svg">
   <img src="./assets/stats-light.svg" alt="361 stars on my repositories, 36 pull requests merged upstream, 7 projects that merged them." width="100%">
 </picture>

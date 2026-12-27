@@ -467,8 +467,6 @@ def render_stats(p: Profile, theme: str, narrow: bool = False) -> str:
 def render_stats_picture(p: Profile) -> str:
     alt = ", ".join(f"{v} {l}" for v, l in tiles(p)) + "."
     return f"""<picture>
-  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/stats-dark-narrow.svg">
-  <source media="(max-width: 1011px)" srcset="./assets/stats-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/stats-dark.svg">
   <img src="./assets/stats-light.svg" alt="{escape(alt)}" width="100%">
 </picture>"""
