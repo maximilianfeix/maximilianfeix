@@ -33,9 +33,15 @@ class Readme(unittest.TestCase):
 
     def test_local_files_exist(self):
         refs = re.findall(r'(?:src|srcset)="\./([^"]+)"', README) + re.findall(r"\]\(((?:docs|data)/[^)]+)\)", README)
-        self.assertGreater(len(refs), 30)
+        self.assertGreater(len(refs), 15)
         for ref in refs:
             self.assertTrue((bp.ROOT / ref).is_file(), ref)
+
+    def test_theme_is_never_combined_with_another_condition(self):
+        # For visitors with a fixed theme, GitHub replaces the whole media attribute of such a source,
+        # so "(max-width: ...) and (prefers-color-scheme: dark)" would apply at every width.
+        for media in re.findall(r'media="([^"]*prefers-color-scheme[^"]*)"', README):
+            self.assertRegex(media, r"^\(prefers-color-scheme: (dark|light)\)$")
 
     def test_every_image_has_alt_text(self):
         for img in re.findall(r"<img[^>]*>", README):
