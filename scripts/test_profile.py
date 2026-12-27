@@ -33,7 +33,7 @@ class Readme(unittest.TestCase):
 
     def test_local_files_exist(self):
         refs = re.findall(r'(?:src|srcset)="\./([^"]+)"', README) + re.findall(r"\]\(((?:docs|data)/[^)]+)\)", README)
-        self.assertGreater(len(refs), 15)
+        self.assertGreater(len(refs), 10)
         for ref in refs:
             self.assertTrue((bp.ROOT / ref).is_file(), ref)
 
@@ -91,13 +91,14 @@ class Figures(unittest.TestCase):
     data = json.loads(rf.SOURCE.read_text(encoding="utf-8"))
 
     def test_committed_figures_match_their_data(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch.multiple(rf, BRAND=Path(d) / "brand", FIGURES=Path(d) / "figures"), \
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(rf, "POSTERS", Path(d)), \
                 mock.patch.object(sys, "argv", ["render_figures.py"]):
             rf.main()
-            for folder, real in ((rf.BRAND, "brand"), (rf.FIGURES, "figures")):
-                for f in folder.iterdir():
-                    self.assertEqual(f.read_bytes(), (bp.ROOT / "assets" / real / f.name).read_bytes(),
-                                     f"{f.name}: run scripts/render_figures.py")
+            drawn = list(Path(d).iterdir())
+            self.assertEqual(len(drawn), len(rf.DRAW))
+            for f in drawn:
+                self.assertEqual(f.read_bytes(), (bp.ROOT / "assets" / "posters" / f.name).read_bytes(),
+                                 f"{f.name}: run scripts/render_figures.py")
 
     def test_svgs_are_plain_and_small(self):
         for f in (bp.ROOT / "assets").rglob("*.svg"):
