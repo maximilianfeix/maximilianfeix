@@ -2,8 +2,8 @@ name: Profile
 
 on:
   schedule:
-    # every 3 hours, off the full hour
-    - cron: "23 */3 * * *"
+    # once a day, off the full hour: npm and PyPI publish daily figures, so more runs only add commits
+    - cron: "23 5 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -30,20 +30,23 @@ jobs:
           cache-dependency-path: scripts/requirements.txt
       - run: pip install -r scripts/requirements.txt
 
-      - name: Build stats, static contribution grid, badges and download figures
-        run: python3 scripts/build_profile.py >> "$GITHUB_STEP_SUMMARY"
+      - name: Build the figures and commit what changed
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EXCLUDE_OWNERS: ${{ vars.PROFILE_EXCLUDE_OWNERS }}
-
-      - name: Commit if something changed
         run: |
-          # staged, so new files (a badge for a figure that appears for the first time) count too
-          git add -A assets/stats-*.svg assets/snake/contributions-static-*.svg README.md data/
-          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update profile figures"
-          # another run may have pushed meanwhile; these files are all generated, so the fresh ones win
-          git pull --rebase -X theirs
-          git push
+          for attempt in 1 2 3; do
+            python3 scripts/build_profile.py >> "$GITHUB_STEP_SUMMARY"
+            git add -A assets/stats-*.svg README.md data/
+            if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+            git commit -m "Update profile figures"
+            if git push; then exit 0; fi
+            # someone pushed meanwhile: start over from their version. Merging could mix two
+            # versions of a generated table or drop rows from downloads.csv.
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard "origin/$GITHUB_REF_NAME"
+          done
+          echo "::error::could not push after 3 attempts"
+          exit 1

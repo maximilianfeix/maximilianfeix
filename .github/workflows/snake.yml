@@ -1,12 +1,11 @@
 name: Snake
 
 # Draws my contribution graph as an animated snake (Platane/snk, SVG only) and stores it in
-# assets/snake/. The palette matches the static grid in scripts/build_profile.py (GRID).
+# assets/snake/. The README no longer shows it (GitHub draws the same graph right below the README),
+# so it only runs by hand. docs/MAINTAINING.md says how to bring it back.
 # If generation fails, nothing is committed and the last good SVGs stay in place.
 
 on:
-  schedule:
-    - cron: "37 4 * * *"   # daily, off the full hour
   workflow_dispatch:
 
 permissions: {}

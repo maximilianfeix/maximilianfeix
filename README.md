@@ -1,171 +1,199 @@
-# Hey, I'm Maxi 👋
-<h2 align="center">🏆 Github Trophies</h2>
-<img align="center"
-  src="https://github-profile-repo.vercel.app?username=maximilianfeix&theme=juicyfresh&&title=Stars,Followers,Commit,PR,Repo,Issues&no-frame=true"
-  width="100%" />
-<br />
+<h1>
+<picture>
+  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/brand/banner-dark-narrow.svg">
+  <source media="(max-width: 1011px)" srcset="./assets/brand/banner-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/banner-dark.svg">
+  <img src="./assets/brand/banner-light.svg" alt="Maximilian Feix. Developer tools that show their evidence." width="100%">
+</picture>
+</h1>
 
-<a href="https://github.com/maximilianfeix"><img alt="maximilianfeix's Github Stats"
-    src="https://github-readme-stats.vercel.app/api?username=maximilianfeix&show_icons=true&count_private=true&theme=react&bg_color=151515" /></a>
+I'm an application development apprentice at Hetzner in Germany and an open-source maintainer. In my own time I build command-line tools that answer concrete questions: what changed between two releases, where Docker's disk space went, which public proxies work. They show what they checked, and say so when they couldn't find out. I also make plinkfx, a sound library for games.
 
-<p><img align="center" src="https://github-readme-streak-stats.herokuapp.com/?user=maximilianfeix&theme=black-ice"
-    alt="maximilianfeix" /></p>
+[Projects](#projects) · [Upstream contributions](#upstream-contributions) · [Portfolio](https://maximilianfeix.github.io) · [Contact](#contact)
 
-<br />
+## Projects
 
-<a href="https://github.com/maximilianfeix"><img alt="maximilianfeix's Activity Graph"
-    src="https://activity-graph.herokuapp.com/graph?username=maximilianfeix&bg_color=0D1117&color=5BCDEC&line=5BCDEC&point=FFFFFF&hide_border=true" /></a>
-Apprentice at Hetzner by day; in my own time I build open-source developer tools for backend and infrastructure work. Each of them shows its evidence: what it checked, where an answer comes from, and what it couldn't find out.
+### [plinkfx](https://github.com/maximilianfeix/plinkfx)
 
-[Projects](#projects) · [Portfolio](https://maximilianfeix.github.io) · [Say hello](https://github.com/maximilianfeix/proxy-scraper/discussions)
+Game sound effects written as code. Each sound is a short list of numbers that a 3 kB Web Audio player turns into audio, so a game ships no sound files. The tests measure the loudness of every sound (ITU-R BS.1770) against a target for its category and compare its samples with a stored hash.
+
+<picture>
+  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/plinkfx-dark-narrow.svg">
+  <source media="(max-width: 1011px)" srcset="./assets/figures/plinkfx-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/plinkfx-dark.svg">
+  <img src="./assets/figures/plinkfx-light.svg" alt="Waveforms of five plinkfx sounds with their measured loudness: coin −16.1 LUFS, jump −16.1, laser −15.8, explosion −17.0, step-wood −20.4." width="100%">
+</picture>
+
+<sub>Five of the sounds, rendered with version 0.3.0, and their maximum momentary loudness. Closer to zero is louder; footsteps are quieter on purpose.</sub>
+
+<!--FACTS:plinkfx:start-->
+TypeScript · [v0.3.0 on npm](https://www.npmjs.com/package/plinkfx) · 22,808 npm downloads in 30 days · 181 stars · **[Listen in the browser](https://maximilianfeix.github.io/plinkfx/)**
+<!--FACTS:plinkfx:end-->
+
+### [hexvero](https://github.com/maximilianfeix/hexvero)
+
+Compares two builds of an Electron app and lists what changed: IPC channels, the preload bridge, window settings, network hosts. It reads the packaged files without running them and gives the file and line for each change. It runs as a CLI, a CI gate and an MCP server.
+
+<picture>
+  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/hexvero-dark-narrow.svg">
+  <source media="(max-width: 1011px)" srcset="./assets/figures/hexvero-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/hexvero-dark.svg">
+  <img src="./assets/figures/hexvero-light.svg" alt="hexvero comparing builds 1.4.0 and 1.5.0 of an example app. Added: preload member notesdesk.checkUpdate and network host updates.notesdesk.example. Removed: preload member notesdesk.openInShell. Changed: nodeIntegration from true to false. Unknown: IPC channel shell:open." width="100%">
+</picture>
+
+<sub>From <code>npx hexvero demo</code>, version 0.12.0. Build 1.5.0 has a channel name that could not be resolved, so <code>shell:open</code> is reported as unknown, not as removed.</sub>
+
+<!--FACTS:hexvero:start-->
+TypeScript · [v0.12.0 on npm](https://www.npmjs.com/package/hexvero) · **[Example report](https://maximilianfeix.github.io/hexvero/demo/)**
+<!--FACTS:hexvero:end-->
+
+### [dockdu](https://github.com/maximilianfeix/dockdu)
+
+Shows where Docker's disk space went, including the container logs that <code>docker system df</code> leaves out, and which build cache is shared with images, so a prune may not free it. A single Go binary that never deletes anything.
+
+<picture>
+  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/dockdu-dark-narrow.svg">
+  <source media="(max-width: 1011px)" srcset="./assets/figures/dockdu-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/dockdu-dark.svg">
+  <img src="./assets/figures/dockdu-light.svg" alt="One demo host, two totals. docker system df: 387.5 MiB, of which 140.7 MiB is build cache already counted in the images. dockdu: 462.9 MiB, including 216.1 MiB of container logs that df does not show." width="100%">
+</picture>
+
+<sub>One demo host, measured with version 0.5.0. The dockdu total is a lower bound.</sub>
+
+<!--FACTS:dockdu:start-->
+Go · [v0.5.0 on GitHub](https://github.com/maximilianfeix/dockdu/releases/tag/v0.5.0) · **[How it measures](https://github.com/maximilianfeix/dockdu#how-it-measures)**
+<!--FACTS:dockdu:end-->
+
+### [proxy-scraper](https://github.com/maximilianfeix/proxy-scraper)
+
+Collects public HTTP and SOCKS proxies, tests up to 150,000 of them per run and publishes only those that pass, about once an hour. Each run also publishes how every check ended, failures included. Comes as a list, a Python API and a CLI.
+
+<picture>
+  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/proxy-scraper-dark-narrow.svg">
+  <source media="(max-width: 1011px)" srcset="./assets/figures/proxy-scraper-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/proxy-scraper-dark.svg">
+  <img src="./assets/figures/proxy-scraper-light.svg" alt="One proxy-scraper run as 1,000 dots, one per 150 candidates. Of 150,000 candidates, 5,058 answered as a proxy, 2,024 passed a second request and 679 returned the test page unaltered." width="100%">
+</picture>
+
+<sub>The run of 27 December 2026, 18:23 UTC. One dot is 150 candidates, and each count includes the ones after it.</sub>
+
+<!--FACTS:proxy-scraper:start-->
+Python · [v1.34.0 on PyPI](https://pypi.org/project/proxy-scraper-cli/) · 1,182 PyPI downloads in 30 days · 113 stars · **[Live proxy list](https://proxy-scraper.de/)**
+<!--FACTS:proxy-scraper:end-->
+
+### [spillage](https://github.com/maximilianfeix/spillage)
+
+Coding agents keep their conversations on disk unencrypted, including any API keys that appear in them. spillage finds those keys in the logs of 14 agents, scrubs them from text logs, and installs hooks for Claude Code, Codex and Gemini CLI that block new leaks. Python standard library only, no network access.
+
+<picture>
+  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/figures/spillage-dark-narrow.svg">
+  <source media="(max-width: 1011px)" srcset="./assets/figures/spillage-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/figures/spillage-dark.svg">
+  <img src="./assets/figures/spillage-light.svg" alt="Three fake keys found by spillage: a GitHub token pasted into a prompt in Claude Code, a Stripe secret key printed by a tool in Claude Code, and an Anthropic API key printed by a tool in Codex CLI." width="100%">
+</picture>
+
+<sub>Fake keys from the test suite in a throwaway home directory, version 0.10.0.</sub>
+
+<!--FACTS:spillage:start-->
+Python · [v0.10.0 on PyPI](https://pypi.org/project/spillage/) · **[spillage website](https://maximilianfeix.github.io/spillage/)**
+<!--FACTS:spillage:end-->
+
+### [repoville](https://github.com/maximilianfeix/repoville)
+
+Turns a Git repository into a city: folders are districts, and each file is a building that grows with its line count. This is repoville's own code. [Walk around in it](https://maximilianfeix.github.io/repoville/r/maximilianfeix/repoville/).
 
 <a href="https://maximilianfeix.github.io/repoville/r/maximilianfeix/repoville/">
   <picture>
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="./assets/city/city-night.jpg">
     <source media="(prefers-reduced-motion: reduce)" srcset="./assets/city/city-day.jpg">
     <source media="(prefers-color-scheme: dark)" srcset="./assets/city/city-night.webp">
-    <img src="./assets/city/city-day.webp" alt="The repoville repository rendered as a voxel city by repoville itself: folders are districts, files are buildings as tall as their line count. The camera turns slowly." width="100%">
+    <img src="./assets/city/city-day.webp" alt="The repoville repository rendered as a voxel city by repoville itself. Opens the interactive city." width="100%">
   </picture>
 </a>
 
-<sub>**My code, as a city.** [repoville](https://github.com/maximilianfeix/repoville) rendered from its own repository at commit [`1557ddf`](https://github.com/maximilianfeix/repoville/commit/1557ddf5eb1f25352efa4875f63562629674b7dd) (16 Oct 2026, 137 files, 10,819 lines). Every file is a building as tall as its line count; fire on a roof means commits in the last year. Recorded in the [published demo](https://maximilianfeix.github.io/repoville/r/maximilianfeix/repoville/), which you can open and walk around in.</sub>
+<sub>Commit [`1557ddf`](https://github.com/maximilianfeix/repoville/commit/1557ddf5eb1f25352efa4875f63562629674b7dd), 16 October 2026: 137 files, 10,819 lines. TypeScript and Three.js.</sub>
 
-<a id="projects"></a>
+### More
 
-## Projects
-
-### [hexvero](https://github.com/maximilianfeix/hexvero)
-
-Tells you what a binary or app bundle contains and exposes, without running it, with the file and line behind every fact. [Example report →](https://maximilianfeix.github.io/hexvero/demo/)
-
-<a href="https://maximilianfeix.github.io/hexvero/demo/"><img src="./assets/projects/hexvero.png" alt="Terminal: npx hexvero analyze on the example Electron app notesdesk 1.4.0. Summary: 4 JavaScript modules, 6 IPC channels. Findings: nodeIntegration true at main.js:14, sandbox false at main.js:15, 6 IPC channels at main.js:25." width="100%"></a>
-
-<!--BADGES:hexvero:start-->
-<a href="https://www.npmjs.com/package/hexvero"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmaximilianfeix%2Fmaximilianfeix%2Fmain%2Fdata%2Fbadges%2Fhexvero-version.json&style=flat-square" alt="latest version"></a> <a href="https://www.npmjs.com/package/hexvero"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmaximilianfeix%2Fmaximilianfeix%2Fmain%2Fdata%2Fbadges%2Fhexvero-downloads.json&style=flat-square" alt="downloads"></a> <a href="https://github.com/maximilianfeix/hexvero/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/maximilianfeix/hexvero/ci.yml?branch=main&label=CI&style=flat-square&labelColor=30363D" alt="CI status on main"></a>
-<!--BADGES:hexvero:end-->
-
-### [proxy-scraper](https://github.com/maximilianfeix/proxy-scraper)
-
-Free HTTP and SOCKS proxies from 700+ sources, kept only if they pass every check, as an hourly list, a rotating proxy and an MCP server. [Live list →](https://maximilianfeix.github.io/proxy-scraper/)
-
-<a href="https://maximilianfeix.github.io/proxy-scraper/"><img src="./assets/projects/proxy-scraper.jpg" alt="The live proxy list on the proxy-scraper website: filters for protocol, country and stability, and a table of checked proxies with country, latency, speed, HTTPS support, uptime and provider." width="100%"></a>
-
-<!--BADGES:proxy-scraper:start-->
-<a href="https://pypi.org/project/proxy-scraper-cli/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmaximilianfeix%2Fmaximilianfeix%2Fmain%2Fdata%2Fbadges%2Fproxy-scraper-version.json&style=flat-square" alt="latest version"></a> <a href="https://pypistats.org/packages/proxy-scraper-cli"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmaximilianfeix%2Fmaximilianfeix%2Fmain%2Fdata%2Fbadges%2Fproxy-scraper-downloads.json&style=flat-square" alt="downloads"></a> <a href="https://github.com/maximilianfeix/proxy-scraper/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/maximilianfeix/proxy-scraper/tests.yml?branch=main&label=CI&style=flat-square&labelColor=30363D" alt="CI status on main"></a>
-<!--BADGES:proxy-scraper:end-->
-
-### [spillage](https://github.com/maximilianfeix/spillage)
-
-Finds the API keys your coding agents wrote into their logs, scrubs them, and installs hooks that block the next leak. [Website →](https://maximilianfeix.github.io/spillage/)
-
-<a href="https://maximilianfeix.github.io/spillage/"><img src="./assets/projects/spillage.png" alt="Terminal: spillage scan on a throwaway home directory with fake keys from its test suite. 3 secrets spilled, 3 critical. A GitHub token, seen twice in two Claude Code sessions, pasted into a prompt, with the file and a rotate link." width="100%"></a>
-
-<!--BADGES:spillage:start-->
-<a href="https://pypi.org/project/spillage/"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmaximilianfeix%2Fmaximilianfeix%2Fmain%2Fdata%2Fbadges%2Fspillage-version.json&style=flat-square" alt="latest version"></a> <a href="https://pypistats.org/packages/spillage"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmaximilianfeix%2Fmaximilianfeix%2Fmain%2Fdata%2Fbadges%2Fspillage-downloads.json&style=flat-square" alt="downloads"></a> <a href="https://github.com/maximilianfeix/spillage/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/maximilianfeix/spillage/tests.yml?branch=main&label=CI&style=flat-square&labelColor=30363D" alt="CI status on main"></a>
-<!--BADGES:spillage:end-->
-
-### [dockdu](https://github.com/maximilianfeix/dockdu)
-
-Shows where Docker's disk space went, including the container logs `docker system df` leaves out. Read-only, one command.
-
-<a href="https://github.com/maximilianfeix/dockdu"><img src="./assets/projects/dockdu.png" alt="Terminal: dockdu 0.5.0 on Docker Desktop with the demo setup from its repository. docker system df reports 387.5 MiB; container logs on disk add 216.1 MiB that df does not show; Docker resources in total 462.9 MiB." width="100%"></a>
-
-<!--BADGES:dockdu:start-->
-<a href="https://github.com/maximilianfeix/dockdu/releases/tag/v0.5.0"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmaximilianfeix%2Fmaximilianfeix%2Fmain%2Fdata%2Fbadges%2Fdockdu-version.json&style=flat-square" alt="latest version"></a> <a href="https://github.com/maximilianfeix/dockdu/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmaximilianfeix%2Fmaximilianfeix%2Fmain%2Fdata%2Fbadges%2Fdockdu-downloads.json&style=flat-square" alt="downloads"></a> <a href="https://github.com/maximilianfeix/dockdu/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/maximilianfeix/dockdu/ci.yml?branch=main&label=CI&style=flat-square&labelColor=30363D" alt="CI status on main"></a>
-<!--BADGES:dockdu:end-->
+- [howmuchai](https://github.com/maximilianfeix/howmuchai) counts the recent commits and pull requests in a repository that carry an AI coding agent's signature.
+- [shortfree](https://github.com/maximilianfeix/shortfree) lists unregistered domains of up to four characters. Names of up to three characters are checked every day and verified over RDAP, four-character names weekly and in DNS only. Written in Go.
+- [RepoAtlas](https://github.com/maximilianfeix/repoatlas) draws the architecture of a TypeScript repository. Every connection links to the import behind it.
+- [AxonPHPCLI](https://github.com/maximilianfeix/AxonPHPCLI) inspects a PHP project and generates its CI pipeline.
 
 <details>
-<summary><b>More projects</b></summary>
+<summary>Uncut output: hexvero, dockdu, spillage and the proxy list</summary>
 
 <br>
 
-| Repository | What it is |
-|---|---|
-| [kuerzel](https://github.com/maximilianfeix/kuerzel) | A desktop studio for Espanso snippets: write, test and check text expansions without editing YAML |
-| [RepoAtlas](https://github.com/maximilianfeix/repoatlas) | An interactive architecture map of a TypeScript repo; every connection links to the import that proves it |
-| [gha-preview](https://github.com/maximilianfeix/gha-preview) | Explore a GitHub Actions workflow as a job graph in the browser before you push |
-| [dejabuilt](https://github.com/maximilianfeix/dejabuilt) | An agent skill that checks GitHub before you build |
-| [free-proxy-list](https://github.com/maximilianfeix/free-proxy-list) | The hourly list from proxy-scraper, per country, as JSON and CSV |
-| [AxonPHPCLI](https://github.com/maximilianfeix/AxonPHPCLI) | PHP CLI that inspects a project and generates its CI pipeline |
+<img src="./assets/projects/hexvero.png" alt="Terminal output of npx hexvero demo: interfaces, preload bridge members, IPC channels and window settings that changed between notesdesk 1.4.0 and 1.5.0, each with file and line." width="100%">
+
+<img src="./assets/projects/dockdu.png" alt="Terminal output of dockdu 0.5.0 on the demo setup: docker system df reports 387.5 MiB, container logs on disk add 216.1 MiB, Docker resources in total 462.9 MiB." width="100%">
+
+<img src="./assets/projects/spillage.png" alt="Terminal output of spillage scan on a throwaway home directory with fake keys: 3 secrets spilled, with the place, the way each one got there and a link to rotate it." width="100%">
+
+<img src="./assets/projects/proxy-scraper.jpg" alt="The live proxy list on the website: filters for protocol, country and stability above a table of checked proxies." width="100%">
 
 </details>
 
-## Tools I use
+## Upstream contributions
 
-<p>
-  <img src="./assets/icons/TypeScript.svg" alt="TypeScript" width="40" height="40">&nbsp;
-  <img src="./assets/icons/NodeJS-Dark.svg" alt="Node.js" width="40" height="40">&nbsp;
-  <img src="./assets/icons/Python-Dark.svg" alt="Python" width="40" height="40">&nbsp;
-  <img src="./assets/icons/GoLang.svg" alt="Go" width="40" height="40">&nbsp;
-  <img src="./assets/icons/PHP-Dark.svg" alt="PHP" width="40" height="40">&nbsp;
-  <img src="./assets/icons/Docker.svg" alt="Docker" width="40" height="40">&nbsp;
-  <img src="./assets/icons/GithubActions-Dark.svg" alt="GitHub Actions" width="40" height="40">&nbsp;
-  <img src="./assets/icons/ThreeJS-Dark.svg" alt="Three.js" width="40" height="40">&nbsp;
-  <img src="./assets/icons/Linux-Dark.svg" alt="Linux" width="40" height="40">
-</p>
+Fixes I wrote for projects other people maintain, each merged with tests:
 
-<sub>TypeScript and Node.js for hexvero and repoville (its viewer is Three.js), Python for proxy-scraper and spillage, Go for dockdu, PHP in older projects. Icons from [skill-icons](https://github.com/tandpfun/skill-icons) (MIT).</sub>
+- **[HKUDS/DeepTutor #1626](https://github.com/HKUDS/DeepTutor/pull/1626)**: answering a quiz card with "A" searched the knowledge base for "A", which the search backend rejected. Such turns now skip that search.
+- **[MakazhanAlpamys/Soup #1410](https://github.com/MakazhanAlpamys/Soup/pull/1410)**: PPO training crashed before its first step, and a training set that was too small made it hang. Training now starts, and a set that is too small gives a clear error.
+- **[semantica-agi/semantica #1828](https://github.com/semantica-agi/semantica/pull/1828)**: links between decisions made through its MCP server were lost on restart because only memory was updated. They are now saved, and rolled back if saving fails.
+- **[intuit/stunt-double #75](https://github.com/intuit/stunt-double/pull/75)**: when a mock factory raised an exception, the error was only logged and the call treated as not mocked. It now surfaces as an error.
+- **[IlyaP358/fluxcast #164](https://github.com/IlyaP358/fluxcast/pull/164)**: on Debian and Ubuntu, <code>iw</code> and <code>wpa_cli</code> were reported missing although installed, because <code>/usr/sbin</code> is not on a normal user's PATH. They are now looked up there too.
+
+## What I work with
+
+- **Languages:** TypeScript (plinkfx, hexvero, repoville), Python (proxy-scraper, spillage), Go (dockdu, shortfree), PHP (AxonPHPCLI)
+- **Backend and networking:** concurrent network checks with asyncio, HTTP, SOCKS and TLS, DNS and RDAP, the Docker Engine API, MCP servers
+- **Delivery:** GitHub Actions, Docker images, releases to npm, PyPI and Homebrew, tests on Linux, macOS and Windows
+- **Security:** static analysis of Electron apps, secret detection, CodeQL and OpenSSF Scorecard
 
 ## Activity
 
+<!--STATS:start-->
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./assets/stats-dark-narrow.svg">
-  <source media="(max-width: 600px)" srcset="./assets/stats-light-narrow.svg">
+  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/stats-dark-narrow.svg">
+  <source media="(max-width: 1011px)" srcset="./assets/stats-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/stats-dark.svg">
-  <img src="./assets/stats-light.svg" alt="Stars on my public repositories, pull requests merged in other people's public repositories, the number of those repositories, and releases published in the last 12 months" width="100%">
+  <img src="./assets/stats-light.svg" alt="361 stars on my repositories, 36 pull requests merged upstream, 7 projects that merged them." width="100%">
 </picture>
-
-<!--SNAKE:start-->
-<picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="./assets/snake/contributions-static-dark.svg">
-  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/snake/contributions-static-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/snake/github-snake-dark.svg">
-  <img src="./assets/snake/github-snake.svg" alt="Animation of my GitHub contribution graph from the last year: a snake moves across the grid and eats the days with contributions." width="100%">
-</picture>
-
-<sub>My contribution graph as an animated snake, redrawn daily with [Platane/snk](https://github.com/Platane/snk). It's an animation, not a game you can play here.</sub>
-<!--SNAKE:end-->
+<!--STATS:end-->
 
 <!--NUMBERS:start-->
-<sub>As of 27 Dec 2026 (downloads fetched 27 Dec 2026), updated regularly by this repository's workflows. Public repositories only. PRs count merged pull requests in repositories I don't own; 6 entries for my own projects in awesome lists are left out. Downloads are downloads, not users or unique installs.</sub>
+<sub>As of 27 Dec 2026 (downloads fetched 27 Dec 2026), public repositories only. Pull requests to my own or my employer's repositories, and 8 that only list or package my projects, are not counted.</sub>
 <!--NUMBERS:end-->
 
+### Latest releases
+
+<!--SHIPPED:start-->
+- [plinkfx v0.3.0](https://github.com/maximilianfeix/plinkfx/releases/tag/v0.3.0), 15 Nov 2026
+- [proxy-scraper v1.34.0](https://github.com/maximilianfeix/proxy-scraper/releases/tag/v1.34.0), 12 Nov 2026
+- [howmuchai v0.1.0](https://github.com/maximilianfeix/howmuchai/releases/tag/v0.1.0), 2 Nov 2026
+<!--SHIPPED:end-->
+
 <details>
-<summary><b>Download figures: definition, window, source, fetch date</b></summary>
+<summary>Download figures: definition, window, source, fetch date</summary>
 
 <br>
 
 <!--DATA:start-->
 | Figure | Value | Window | Definition | Source | Fetched |
 |---|---|---|---|---|---|
-| hexvero · npm downloads | 908 | 2026-11-26 – 2026-12-25 | Sum of the daily npm downloads of the CLI package in the 30-day window npm reports; the workspace packages it depends on are not added. | [api.npmjs.org/downloads/range/last-month/hexvero](https://www.npmjs.com/package/hexvero) | 27 Dec 2026 |
-| proxy-scraper · PyPI downloads | 1,181 | 2026-11-26 – 2026-12-25 | Sum of the daily PyPI downloads without mirrors (pypistats.org, from PyPI's public BigQuery data) over the 30 days up to the last day with figures. | [pypistats.org/api/packages/proxy-scraper-cli/overall?mirrors=false](https://pypistats.org/packages/proxy-scraper-cli) | 27 Dec 2026 |
-| spillage · PyPI downloads | 36 | 2026-11-26 – 2026-12-25 | Sum of the daily PyPI downloads without mirrors (pypistats.org, from PyPI's public BigQuery data) over the 30 days up to the last day with figures. | [pypistats.org/api/packages/spillage/overall?mirrors=false](https://pypistats.org/packages/spillage) | 27 Dec 2026 |
+| plinkfx · npm downloads | 22,808 | 2026-11-27 – 2026-12-26 | Sum of the daily npm downloads of this package in the 30-day window npm reports; packages it depends on are not added. | [api.npmjs.org/downloads/range/last-month/plinkfx](https://www.npmjs.com/package/plinkfx) | 27 Dec 2026 |
+| hexvero · npm downloads | 972 | 2026-11-27 – 2026-12-26 | Sum of the daily npm downloads of this package in the 30-day window npm reports; packages it depends on are not added. | [api.npmjs.org/downloads/range/last-month/hexvero](https://www.npmjs.com/package/hexvero) | 27 Dec 2026 |
 | dockdu · GitHub downloads | 78 | all time | Sum of download_count of the 32 program archives (one per OS and CPU) across all 8 releases; checksums and other files are not counted. Homebrew cask installs fetch these archives and are included; go install, container image pulls and git clones are not. | [GitHub API, releases and assets of maximilianfeix/dockdu (all pages)](https://github.com/maximilianfeix/dockdu/releases) | 27 Dec 2026 |
+| proxy-scraper · PyPI downloads | 1,182 | 2026-11-27 – 2026-12-26 | Sum of the daily PyPI downloads without mirrors (pypistats.org, from PyPI's public BigQuery data) over the 30 days up to the last day with figures. | [pypistats.org/api/packages/proxy-scraper-cli/overall?mirrors=false](https://pypistats.org/packages/proxy-scraper-cli) | 27 Dec 2026 |
+| spillage · PyPI downloads | 42 | 2026-11-27 – 2026-12-26 | Sum of the daily PyPI downloads without mirrors (pypistats.org, from PyPI's public BigQuery data) over the 30 days up to the last day with figures. | [pypistats.org/api/packages/spillage/overall?mirrors=false](https://pypistats.org/packages/spillage) | 27 Dec 2026 |
 <!--DATA:end-->
 
-A failed fetch keeps the last valid figure with its original date; it never shows up as zero. Each successful fetch is appended to [`data/downloads.csv`](data/downloads.csv). How the profile is built and maintained: [`docs/MAINTAINING.md`](docs/MAINTAINING.md).
+A failed fetch keeps the last valid figure with its original date; it never shows up as zero. Each successful fetch is appended to [`data/downloads.csv`](data/downloads.csv). A download is not a user or a unique install. How this profile is built: [`docs/MAINTAINING.md`](docs/MAINTAINING.md).
 
 </details>
 
-## Contributions
+## Contact
 
-- **[HKUDS/DeepTutor #1627](https://github.com/HKUDS/DeepTutor/pull/1627)**: a multi-line formula with `$$` right against it showed up as raw text; the fences are now moved onto their own lines, so it renders as math.
-- **[semantica-agi/semantica #1827](https://github.com/semantica-agi/semantica/pull/1827)**: `HybridSearch.search(filter=…)` silently ignored the filter; `filter` now works as a deprecated alias of `metadata_filter`, and passing both raises an error.
-- **[intuit/stunt-double #75](https://github.com/intuit/stunt-double/pull/75)**: a mock factory that raised was only logged and treated as "no mock"; it now surfaces as a `MockFactoryError` or an error result.
-
-## Recently shipped
-
-<!--SHIPPED:start-->
-- **[proxy-scraper v1.34.0](https://github.com/maximilianfeix/proxy-scraper/releases/tag/v1.34.0)** <sub>· 12 Nov 2026</sub>
-- **[hexvero v0.12.0](https://github.com/maximilianfeix/hexvero/releases/tag/v0.12.0)** <sub>· 24 Oct 2026</sub>
-- **[repoville v0.14.3](https://github.com/maximilianfeix/repoville/releases/tag/v0.14.3)** <sub>· 16 Oct 2026</sub>
-<!--SHIPPED:end-->
-
----
-
-<p align="center">
-  <a href="https://maximilianfeix.github.io">Portfolio</a> ·
-  <a href="https://github.com/maximilianfeix?tab=repositories&type=source">All repositories</a> ·
-  <a href="https://github.com/maximilianfeix/proxy-scraper/discussions">Say hello</a>
-</p>
+Questions, bug reports and ideas for working together are welcome in the [proxy-scraper discussions](https://github.com/maximilianfeix/proxy-scraper/discussions) or as an issue on any project.

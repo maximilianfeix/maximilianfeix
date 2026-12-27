@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 """Build the dynamic parts of the profile.
 
-- assets/stats-dark.svg / stats-light.svg: four numbers about my public work
-- assets/snake/contributions-static-{light,dark}.svg: the contribution grid without animation,
-  shown instead of the snake when the viewer asks for reduced motion
+- assets/stats-*.svg: three numbers about my public work
 - data/metrics.json: the last valid value of every version and download figure, with source and fetch time
 - data/downloads.csv: one dated row per successful download fetch, so growth can be shown later
-- data/badges/*.json: Shields endpoint badges made from data/metrics.json
-- README.md: badge rows, "Recently shipped" and the notes on the numbers, between their markers
+- README.md: the facts line of each project, the latest releases and the notes on the numbers,
+  between their markers
 
-The snake itself comes from .github/workflows/snake.yml (Platane/snk).
+The banner and the project figures are drawn by scripts/render_figures.py from data/figures.json.
 
 Only public data is used. Runs in GitHub Actions (see .github/workflows/profile.yml),
 works locally too: `pip install -r scripts/requirements.txt`, then
@@ -27,8 +25,8 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -40,15 +38,17 @@ SKIP_REPOS = {"community-content", USER}
 # Accounts and organisations of my own (set as the repository variable PROFILE_EXCLUDE_OWNERS,
 # comma-separated): pull requests there are not contributions to other people's projects.
 OWN = {USER} | {o.strip().lower() for o in os.environ.get("EXCLUDE_OWNERS", "").split(",") if o.strip()}
+EMPLOYER = {"hetzneronline"}  # pull requests there are part of the job, not of this figure
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 METRICS = DATA / "metrics.json"
 HISTORY = DATA / "downloads.csv"
-BADGES = DATA / "badges"
-SNAKE = ROOT / "assets" / "snake"
-REFRESH = timedelta(hours=20)  # npm and PyPI publish daily figures; no need to ask more often
-# Releases from these repositories can appear under "Recently shipped"
-SHIPPED_FROM = ["hexvero", "proxy-scraper", "spillage", "dockdu", "repoville", "kuerzel", "repoatlas"]
+REFRESH = timedelta(hours=12)  # npm and PyPI publish daily figures; shorter than a day, so a run by hand doesn't make the daily one skip
+# Releases from these repositories can appear under "Latest releases"
+SHIPPED_FROM = ["plinkfx", "hexvero", "proxy-scraper", "spillage", "dockdu", "repoville", "howmuchai",
+                "shortfree", "repoatlas"]
+# Merged there, but only to list or package a project of my own; "awesome" lists are recognised by name
+OWN_LISTINGS = {"up-for-grabs/up-for-grabs.net", "conda-forge/staged-recipes"}
 
 
 @dataclass
@@ -57,18 +57,25 @@ class Project:
     title: str
     channel: str  # npm | pypi | github
     package: str  # registry name, or a regex for the release files that are the program itself
-    ci: str  # workflow file whose status the badge shows
+    language: str
+    link: tuple[str, str]  # where to look next: (text, URL)
+    adoption: bool = False  # show downloads and stars next to the project; the table lists every download figure
 
 
 # Package names checked against the registry metadata (repository link, provenance of the
 # latest upload pointing to this repository's release workflow), not just by name.
 PROJECTS = [
-    Project("hexvero", "hexvero", "npm", "hexvero", "ci.yml"),
-    Project("proxy-scraper", "proxy-scraper", "pypi", "proxy-scraper-cli", "tests.yml"),
-    Project("spillage", "spillage", "pypi", "spillage", "tests.yml"),
+    Project("plinkfx", "plinkfx", "npm", "plinkfx", "TypeScript",
+            ("Listen in the browser", "https://maximilianfeix.github.io/plinkfx/"), adoption=True),
+    Project("hexvero", "hexvero", "npm", "hexvero", "TypeScript",
+            ("Example report", "https://maximilianfeix.github.io/hexvero/demo/")),
     # the four GoReleaser archives per release; checksums.txt and anything else is left out
     Project("dockdu", "dockdu", "github", r"dockdu_\d+\.\d+\.\d+_(darwin|linux|windows)_(amd64|arm64)\.(tar\.gz|zip)",
-            "ci.yml"),
+            "Go", ("How it measures", "https://github.com/maximilianfeix/dockdu#how-it-measures")),
+    Project("proxy-scraper", "proxy-scraper", "pypi", "proxy-scraper-cli", "Python",
+            ("Live proxy list", "https://proxy-scraper.de/"), adoption=True),
+    Project("spillage", "spillage", "pypi", "spillage", "Python",
+            ("spillage website", "https://maximilianfeix.github.io/spillage/")),
 ]
 
 
@@ -81,7 +88,17 @@ def request(url: str, accept: str = "application/json"):
     token = os.environ.get("GITHUB_TOKEN")
     if token and url.startswith("https://api.github.com"):
         req.add_header("Authorization", f"Bearer {token}")
-    return urllib.request.urlopen(req, timeout=30)
+    for wait in (2, 8, None):  # a short outage should not cost a whole day
+        try:
+            return urllib.request.urlopen(req, timeout=30)
+        except urllib.error.HTTPError as e:
+            if wait is None or e.code not in (429, 500, 502, 503, 504):
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if wait is None:
+                raise
+        time.sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def get(url: str):
@@ -100,16 +117,6 @@ def get_pages(url: str) -> list:
     return out
 
 
-def gql(query: str) -> dict:
-    req = urllib.request.Request("https://api.github.com/graphql", data=json.dumps({"query": query}).encode(),
-                                 headers={"User-Agent": USER, "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        body = json.load(resp)
-    if body.get("errors"):  # GraphQL answers 200 with partial data; partial data must not become a number
-        raise RuntimeError("GraphQL errors: " + "; ".join(e.get("message", "?") for e in body["errors"]))
-    return body["data"]
-
-
 def iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
@@ -118,8 +125,16 @@ def parse(ts: str) -> datetime:
     return datetime.fromisoformat(ts.replace("Z", "+00:00"))
 
 
+def day(dt: datetime) -> str:
+    return f"{dt.day} {dt:%b %Y}"  # strftime's %-d does not exist on Windows
+
+
 def fmt_day(ts: str) -> str:
-    return parse(ts).strftime("%-d %b %Y")
+    return day(parse(ts))
+
+
+def write(path: Path, content: str) -> None:
+    path.write_text(content, encoding="utf-8", newline="\n")
 
 
 # ---------------------------------------------------------------- versions and downloads
@@ -153,8 +168,8 @@ def fetch_downloads(pr: Project) -> dict:
             raise NoData(d["error"])
         return dict(value=sum(x["downloads"] for x in d["downloads"]), start=d["start"], end=d["end"],
                     label="npm downloads", period="30 days",
-                    definition="Sum of the daily npm downloads of the CLI package in the 30-day window npm "
-                               "reports; the workspace packages it depends on are not added.",
+                    definition="Sum of the daily npm downloads of this package in the 30-day window npm reports; "
+                               "packages it depends on are not added.",
                     source=f"api.npmjs.org/downloads/range/last-month/{pr.package}",
                     url=f"https://www.npmjs.com/package/{pr.package}")
     if pr.channel == "pypi":
@@ -213,6 +228,8 @@ def update_metrics(now: datetime, log: list) -> dict:
                 continue  # fresh enough; a failed or empty fetch is retried on the next run
             try:
                 new = fetch(pr)
+                if kind == "downloads" and new["value"] == 0 and old.get("value"):
+                    raise NoData("the source reported 0 after a higher figure")
             except NoData as e:
                 old.update(last_attempt=iso(now), status=f"no data: {e}")
                 m[key] = old
@@ -226,7 +243,7 @@ def update_metrics(now: datetime, log: list) -> dict:
             m[key] = {**new, "fetched_at": iso(now), "last_attempt": iso(now), "status": "ok"}
             if kind == "downloads":
                 append_history(now, pr, m[key])
-    METRICS.write_text(json.dumps(m, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write(METRICS, json.dumps(m, indent=2, sort_keys=True) + "\n")
     return m
 
 
@@ -245,47 +262,22 @@ def valid(m: dict, key: str) -> dict | None:
     return e if e and "value" in e else None
 
 
-def short(n: int) -> str:
-    if n >= 1000:
-        return f"{n / 1000:.1f}k".replace(".0k", "k")
-    return str(n)
+REGISTRY = {"npm": "npm", "pypi": "PyPI", "github": "GitHub"}
 
 
-BADGE_LABEL, BADGE_VALUE = "#30363D", "#57606A"  # neutral in both themes
-
-
-def write_badges(m: dict) -> None:
-    BADGES.mkdir(parents=True, exist_ok=True)
-    for pr in PROJECTS:
-        for kind in ("version", "downloads"):
-            path = BADGES / f"{pr.slug}-{kind}.json"
-            e = valid(m, f"{pr.slug}/{kind}")
-            if not e:
-                path.unlink(missing_ok=True)  # no figure yet: no badge, rather than a misleading one
-                continue
-            if kind == "version":
-                label = {"npm": "npm", "pypi": "PyPI", "github": "release"}[pr.channel]
-                message = f"v{e['value']}"
-            else:
-                label, message = e["label"], f"{short(e['value'])} / {e['period']}"
-            path.write_text(json.dumps(dict(schemaVersion=1, label=label, message=message, color=BADGE_VALUE,
-                                            labelColor=BADGE_LABEL, cacheSeconds=3600)) + "\n", encoding="utf-8")
-
-
-def render_badges(m: dict, pr: Project) -> str:
-    raw = f"https://raw.githubusercontent.com/{USER}/{USER}/main/data/badges"
-    style = "style=flat-square"
-    out = []
-    for kind, alt in (("version", "latest version"), ("downloads", "downloads")):
-        e = valid(m, f"{pr.slug}/{kind}")
-        if e:
-            src = f"https://img.shields.io/endpoint?url={urllib.parse.quote(f'{raw}/{pr.slug}-{kind}.json', safe='')}&{style}"
-            out.append(f'<a href="{e["url"]}"><img src="{src}" alt="{alt}"></a>')
-    wf = f"https://github.com/{USER}/{pr.slug}/actions/workflows/{pr.ci}"
-    src = (f"https://img.shields.io/github/actions/workflow/status/{USER}/{pr.slug}/{pr.ci}?branch=main&label=CI"
-           f"&{style}&labelColor={BADGE_LABEL[1:]}")
-    out.append(f'<a href="{wf}"><img src="{src}" alt="CI status on main"></a>')
-    return " ".join(out)
+def render_facts(m: dict, pr: Project, stars: dict) -> str:
+    """One line under a project: language, release, adoption where it says something, where to look next."""
+    out = [pr.language]
+    version, downloads = valid(m, f"{pr.slug}/version"), valid(m, f"{pr.slug}/downloads")
+    if version:
+        out.append(f"[v{version['value']} on {REGISTRY[pr.channel]}]({version['url']})")
+    if pr.adoption and downloads:
+        out.append(f"{downloads['value']:,} {downloads['label']} "
+                   + ("in 30 days" if downloads["period"] == "30 days" else "in total"))
+    if pr.adoption and pr.slug in stars:
+        out.append(f"{stars[pr.slug]:,} stars")
+    out.append(f"**[{pr.link[0]}]({pr.link[1]})**")
+    return " · ".join(out)
 
 
 def render_data(m: dict) -> str:
@@ -313,37 +305,32 @@ def render_data(m: dict) -> str:
 class Profile:
     stars: int = 0
     prs: int = 0  # merged in other people's public repositories, list entries left out
-    list_prs: int = 0  # entries for my own projects in "awesome" lists
+    list_prs: int = 0  # merged elsewhere, but only to list or package my own projects
     repos: int = 0  # distinct other people's public repositories with such a PR
-    releases_year: int = 0  # published (non-draft) releases of my public repositories in the last 365 days
+    repo_stars: dict = field(default_factory=dict)  # repository name -> stars
     search_complete: bool = True
-    grid: list = field(default_factory=list)  # weeks of (date, level 0..4)
     shipped: list = field(default_factory=list)
     now: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-
-
-LEVELS = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
 
 
 def collect() -> Profile:
     p = Profile()
     repos = [r for r in get_pages(f"https://api.github.com/users/{USER}/repos?per_page=100&type=owner")
              if not r["fork"] and not r["private"] and r["name"] not in SKIP_REPOS]
-    p.stars = sum(r["stargazers_count"] for r in repos)
+    p.repo_stars = {r["name"]: r["stargazers_count"] for r in repos}
+    p.stars = sum(p.repo_stars.values())
 
-    year_ago = p.now - timedelta(days=365)
     latest: dict = {}
-    for r in repos:
-        seen = set()
-        for rel in get_pages(f"https://api.github.com/repos/{USER}/{r['name']}/releases?per_page=100"):
-            if rel["draft"] or rel["id"] in seen or not rel["published_at"]:
+    for name in SHIPPED_FROM:
+        if name not in p.repo_stars:  # renamed, or no longer public: a dead link helps nobody
+            continue
+        for rel in get_pages(f"https://api.github.com/repos/{USER}/{name}/releases?per_page=100"):
+            if rel["draft"] or rel["prerelease"] or not rel["published_at"]:
                 continue
-            seen.add(rel["id"])
-            if parse(rel["published_at"]) >= year_ago:
-                p.releases_year += 1
-            if r["name"] in SHIPPED_FROM and not rel["prerelease"]:
-                if r["name"] not in latest or rel["published_at"] > latest[r["name"]][0]:
-                    latest[r["name"]] = (rel["published_at"], r["name"], rel["tag_name"], rel["html_url"])
+            if not re.match(r"v?\d+\.\d", rel["tag_name"]):  # rolling data releases are not versions
+                continue
+            if name not in latest or rel["published_at"] > latest[name][0]:
+                latest[name] = (rel["published_at"], name, rel["tag_name"], rel["html_url"])
     p.shipped = sorted(latest.values(), reverse=True)[:3]  # the newest release of the three latest projects
 
     # merged pull requests in other people's public repositories
@@ -356,7 +343,7 @@ def collect() -> Profile:
             p.search_complete = False
         for pr in res["items"]:
             name = pr["repository_url"].split("/repos/", 1)[1]
-            if name.split("/")[0].lower() in OWN or pr["html_url"] in seen_prs:
+            if name.split("/")[0].lower() in OWN | EMPLOYER or pr["html_url"] in seen_prs:
                 continue
             seen_prs.add(pr["html_url"])
             per_repo.setdefault(name, []).append(pr)
@@ -368,23 +355,17 @@ def collect() -> Profile:
         try:
             repo = get(f"https://api.github.com/repos/{name}")
         except urllib.error.HTTPError as e:
-            if e.code in (403, 404):  # not visible to this token, so not public
+            if e.code in (404, 451):  # not public (any more); a 403 can be a rate limit and stops the run
                 continue
             raise
         if repo["private"] or repo.get("visibility", "public") != "public":
             continue  # a token can see private repositories; they never count here
-        if "awesome" in repo["name"].lower():
+        if "awesome" in repo["name"].lower() or name in OWN_LISTINGS:
             p.list_prs += len(prs)
             continue
         p.prs += len(prs)
         p.repos += 1
 
-    cal = gql(f'''{{ user(login: "{USER}") {{ contributionsCollection {{ contributionCalendar {{
-        weeks {{ contributionDays {{ date weekday contributionLevel }} }} }} }} }} }}''')
-    for week in cal["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]:
-        p.grid.append([(d["date"], d["weekday"], LEVELS[d["contributionLevel"]]) for d in week["contributionDays"]])
-    if not p.grid:
-        raise RuntimeError("empty contribution calendar")
     return p
 
 
@@ -441,19 +422,14 @@ def text(s: str, x: float, y: float, font: str, size: float, fill: str,
     return f'<path fill="{fill}" d="{d}"><title>{escape(s)}</title></path>' if d else ""
 
 
-# ---------------------------------------------------------------- stats panel and static grid
+# ---------------------------------------------------------------- stats panel
 
-# One accent: the lime of the contribution levels. Text in GitHub's own ink colours.
+# GitHub's own ink colours and one accent, a petrol cyan. See docs/DESIGN.md.
 THEMES = {
-    "light": dict(ink="#1F2328", muted="#59636E", rule="#D1D9E0", accent="#3F5A0E"),
-    "dark": dict(ink="#F0F6FC", muted="#9198A1", rule="#3D444D", accent="#C6F36B"),
+    "light": dict(ink="#1F2328", muted="#59636E", mid="#8C959F", faint="#D1D9E0", accent="#0B7285"),
+    "dark": dict(ink="#F0F6FC", muted="#9198A1", mid="#7D8590", faint="#3D444D", accent="#5CC8DB"),
 }
-# Same five colours as the snake (.github/workflows/snake.yml): no contributions, then four levels
-GRID = {
-    "light": ["#EBEDF0", "#CDE88A", "#9FCB45", "#6E9424", "#3F5A0E"],
-    "dark": ["#151B23", "#2E4A12", "#4F7A1C", "#86B832", "#C6F36B"],
-}
-DISPLAY, MONO = "Geist-SemiBold", "GeistMono-Regular"
+DISPLAY, SANS, MONO = "Geist-SemiBold", "Geist-Regular", "GeistMono-Regular"
 
 
 def fmt_int(n: int) -> str:
@@ -461,76 +437,55 @@ def fmt_int(n: int) -> str:
 
 
 def tiles(p: Profile) -> list[tuple[str, str]]:
-    return [(fmt_int(p.stars), "stars on my repos"),
-            (fmt_int(p.prs), "PRs merged elsewhere"),
-            (fmt_int(p.repos), "projects patched"),
-            (fmt_int(p.releases_year), "releases in 12 months")]
+    return [(fmt_int(p.stars), "stars on my repositories"),
+            (fmt_int(p.prs), "pull requests merged upstream"),
+            (fmt_int(p.repos), "projects that merged them")]
 
 
-def render_stats(p: Profile, theme: str, cols: int = 4) -> str:
-    """One row of four on wide screens; two rows of two for phones (assets/stats-*-narrow.svg)."""
+def svg(w: float, h: float, label: str, body: list[str]) -> str:
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:g} {h:g}" width="{w:g}" height="{h:g}" '
+            f'role="img" aria-label="{escape(label)}">\n' + "\n".join(body) + "\n</svg>\n")
+
+
+def render_stats(p: Profile, theme: str, narrow: bool = False) -> str:
+    """Three columns on wide screens, three rows on phones (assets/stats-*-narrow.svg)."""
     c = THEMES[theme]
-    cell_w, cell_h = 300, 150
-    W, H = cell_w * cols, 132 + cell_h * (4 // cols - 1)
     out = []
     for i, (value, label) in enumerate(tiles(p)):
-        x, y = (i % cols) * cell_w, (i // cols) * cell_h
-        if i % cols:
-            out.append(f'<rect x="{x - 24}" y="{y + 14}" width="1" height="104" fill="{c["rule"]}"/>')
-        out.append(text(value, x - 2, y + 70, DISPLAY, 64, c["ink"], tracking=-2.2))
-        out.append(f'<rect x="{x}" y="{y + 90}" width="22" height="3" rx="1.5" fill="{c["accent"]}"/>')
-        out.append(text(label, x, y + 122, MONO, 19, c["muted"]))
-    label = ", ".join(f"{v} {l}" for v, l in tiles(p)) + "."
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
-            f'role="img" aria-label="{escape(label)}">\n' + "\n".join(out) + "\n</svg>\n")
+        if narrow:
+            y = i * 52
+            out.append(text(value, 0, y + 36, DISPLAY, 38, c["ink"], tracking=-1.2))
+            out.append(text(label, 92, y + 35, SANS, 17, c["muted"]))
+        else:
+            x = i * 300
+            out.append(text(value, x, 46, DISPLAY, 50, c["ink"], tracking=-1.6))
+            out.append(text(label, x, 78, SANS, 17, c["muted"]))
+    w, h = (400, 152) if narrow else (880, 88)
+    return svg(w, h, ", ".join(f"{v} {l}" for v, l in tiles(p)) + ".", out)
 
 
-def render_grid(p: Profile, theme: str) -> str:
-    """The contribution grid in the snake's geometry (16 px pitch, 12 px cells), without motion."""
-    colors = GRID[theme]
-    out = []
-    for x, week in enumerate(p.grid):
-        for day, weekday, level in week:
-            out.append(f'<rect x="{x * 16 + 2}" y="{weekday * 16 + 2}" width="12" height="12" rx="2" '
-                       f'fill="{colors[level]}"><title>{day}</title></rect>')
-    days = sum(len(w) for w in p.grid)
-    label = f"My GitHub contribution graph for the last {days} days, without animation."
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -32 880 192" width="880" height="192" '
-            f'role="img" aria-label="{escape(label)}">\n' + "\n".join(out) + "\n</svg>\n")
-
-
-def render_snake() -> str:
-    """The snake only once the snake workflow has produced it; until then the static grid alone."""
-    static = ('<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" '
-              'srcset="./assets/snake/contributions-static-dark.svg">\n'
-              '  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/snake/contributions-static-light.svg">')
-    if all((SNAKE / f).is_file() and (SNAKE / f).stat().st_size > 1000 for f in ("github-snake.svg", "github-snake-dark.svg")):
-        return (f"<picture>\n  {static}\n"
-                '  <source media="(prefers-color-scheme: dark)" srcset="./assets/snake/github-snake-dark.svg">\n'
-                '  <img src="./assets/snake/github-snake.svg" alt="Animation of my GitHub contribution graph from the '
-                'last year: a snake moves across the grid and eats the days with contributions." width="100%">\n'
-                "</picture>\n\n<sub>My contribution graph as an animated snake, redrawn daily with "
-                "[Platane/snk](https://github.com/Platane/snk). It's an animation, not a game you can play here.</sub>")
-    return ("<picture>\n"
-            '  <source media="(prefers-color-scheme: dark)" srcset="./assets/snake/contributions-static-dark.svg">\n'
-            '  <img src="./assets/snake/contributions-static-light.svg" alt="My GitHub contribution graph from the last year" width="100%">\n'
-            "</picture>")
+def render_stats_picture(p: Profile) -> str:
+    alt = ", ".join(f"{v} {l}" for v, l in tiles(p)) + "."
+    return f"""<picture>
+  <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="./assets/stats-dark-narrow.svg">
+  <source media="(max-width: 1011px)" srcset="./assets/stats-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/stats-dark.svg">
+  <img src="./assets/stats-light.svg" alt="{escape(alt)}" width="100%">
+</picture>"""
 
 
 def render_shipped(p: Profile) -> str:
     if not p.shipped:
         return "_No releases yet._"
-    return "\n".join(f"- **[{repo} {tag}]({url})** <sub>· {fmt_day(when)}</sub>" for when, repo, tag, url in p.shipped)
+    return "\n".join(f"- [{repo} {tag}]({url}), {fmt_day(when)}" for when, repo, tag, url in p.shipped)
 
 
 def render_numbers_note(p: Profile, m: dict) -> str:
     fetched = [parse(e["fetched_at"]) for k, e in m.items() if k.endswith("/downloads") and "value" in e]
-    since = f"downloads fetched {max(fetched).strftime('%-d %b %Y')}" if fetched else "no download figures yet"
+    since = f"downloads fetched {day(max(fetched))}" if fetched else "no download figures yet"
     partial = "" if p.search_complete else " The PR search reported incomplete results, so the PR numbers are a lower bound."
-    return (f"<sub>As of {p.now.strftime('%-d %b %Y')} ({since}), updated regularly by this repository's workflows. "
-            "Public repositories only. PRs count merged pull requests in repositories I don't own; "
-            f"{p.list_prs} entries for my own projects in awesome lists are left out. "
-            f"Downloads are downloads, not users or unique installs.{partial}</sub>")
+    return (f"<sub>As of {day(p.now)} ({since}), public repositories only. Pull requests to my own or my employer's "
+            f"repositories, and {p.list_prs} that only list or package my projects, are not counted.{partial}</sub>")
 
 
 def replace_section(text: str, name: str, body: str) -> str:
@@ -542,28 +497,25 @@ def replace_section(text: str, name: str, body: str) -> str:
 
 def main() -> int:
     DATA.mkdir(exist_ok=True)
-    SNAKE.mkdir(parents=True, exist_ok=True)
     p = collect()
     log: list = []
     m = update_metrics(p.now, log)
-    write_badges(m)
     for theme in THEMES:
-        (ROOT / "assets" / f"stats-{theme}.svg").write_text(render_stats(p, theme), encoding="utf-8")
-        (ROOT / "assets" / f"stats-{theme}-narrow.svg").write_text(render_stats(p, theme, cols=2), encoding="utf-8")
-        (SNAKE / f"contributions-static-{theme}.svg").write_text(render_grid(p, theme), encoding="utf-8")
+        write(ROOT / "assets" / f"stats-{theme}.svg", render_stats(p, theme))
+        write(ROOT / "assets" / f"stats-{theme}-narrow.svg", render_stats(p, theme, narrow=True))
 
     readme = ROOT / "README.md"
     body = readme.read_text(encoding="utf-8")
     for pr in PROJECTS:
-        body = replace_section(body, f"BADGES:{pr.slug}", render_badges(m, pr))
+        body = replace_section(body, f"FACTS:{pr.slug}", render_facts(m, pr, p.repo_stars))
     body = replace_section(body, "SHIPPED", render_shipped(p))
-    body = replace_section(body, "SNAKE", render_snake())
+    body = replace_section(body, "STATS", render_stats_picture(p))
     body = replace_section(body, "NUMBERS", render_numbers_note(p, m))
     body = replace_section(body, "DATA", render_data(m))
-    readme.write_text(body, encoding="utf-8")
+    write(readme, body)
 
-    print(f"stars={p.stars} prs={p.prs} repos={p.repos} list_prs={p.list_prs} releases_12m={p.releases_year} "
-          f"search_complete={p.search_complete} weeks={len(p.grid)} shipped={[s[1] + ' ' + s[2] for s in p.shipped]}")
+    print(f"stars={p.stars} prs={p.prs} repos={p.repos} list_prs={p.list_prs} "
+          f"search_complete={p.search_complete} shipped={[s[1] + ' ' + s[2] for s in p.shipped]}")
     for key in sorted(m):
         e = m[key]
         print(f"- {key}: {e.get('value', '—')} ({e.get('status')}, fetched {e.get('fetched_at', 'never')})")
