@@ -155,8 +155,8 @@ Fixes I wrote for projects other people maintain, each merged with tests:
 ### Latest releases
 
 <!--SHIPPED:start-->
+- [proxy-scraper v1.34.1](https://github.com/maximilianfeix/proxy-scraper/releases/tag/v1.34.1), 27 Dec 2026
 - [plinkfx v0.3.0](https://github.com/maximilianfeix/plinkfx/releases/tag/v0.3.0), 15 Nov 2026
-- [proxy-scraper v1.34.0](https://github.com/maximilianfeix/proxy-scraper/releases/tag/v1.34.0), 12 Nov 2026
 - [howmuchai v0.1.0](https://github.com/maximilianfeix/howmuchai/releases/tag/v0.1.0), 2 Nov 2026
 <!--SHIPPED:end-->
 
