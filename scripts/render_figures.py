@@ -91,10 +91,9 @@ def rect(x: float, y: float, w: float, h: float, fill: str = INK, extra: str = "
     return f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{fill}"{extra}/>'
 
 
-def poster(name: str, claim: tuple[str, str], colour: str, label: str, art: list[str]) -> str:
-    """A coloured card with the name on top; the art may run off its edges."""
-    head = [text(name, LEFT, 49, DISPLAY, 32, INK, tracking=-0.8)]
-    head += [text(line, LEFT, 76 + i * 21, SANS, 16, INK) for i, line in enumerate(claim)]
+def poster(name: str, claim: str, colour: str, label: str, art: list[str]) -> str:
+    """A coloured card: name, one sentence, one drawing that may run off the edges."""
+    head = [text(name, LEFT, 56, DISPLAY, 38, INK, tracking=-1.1), text(claim, LEFT, 86, SANS, 17, INK)]
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-PAD} {-PAD} {W + 2 * PAD} {H + 2 * PAD}" '
             f'width="{W + 2 * PAD}" height="{H + 2 * PAD}" role="img" aria-label="{escape(label)}">\n'
             f'<clipPath id="card"><rect width="{W}" height="{H}" rx="14"/></clipPath>\n<g clip-path="url(#card)">\n'
@@ -102,82 +101,58 @@ def poster(name: str, claim: tuple[str, str], colour: str, label: str, art: list
 
 
 def plinkfx(d: dict, colour: str):
-    """Three sounds on one time and one amplitude scale."""
-    sounds = [s for s in d["sounds"] if s["name"] in ("coin", "laser", "explosion")]
-    per_second, mid, half, x, art = 150, 182, 84, float(LEFT), []
-    for s in sounds:
-        step = s["seconds"] * per_second / len(s["peaks"])
-        top = [f"{x + i * step:.1f},{mid - max(hi, 0.012) * half:.1f}" for i, (_, hi) in enumerate(s["peaks"])]
-        low = [f"{x + i * step:.1f},{mid - min(lo, -0.012) * half:.1f}" for i, (lo, _) in enumerate(s["peaks"])]
-        art.append(f'<polygon points="{" ".join(top + low[::-1])}" fill="{INK}"/>')
-        art.append(text(s["name"], x, 277, MONO, 15, INK))
-        x += max(s["seconds"] * per_second, 46) + 20
-    return ("Game sound effects written as code,", "so a game ships no audio files."), "Waveforms of the sounds coin, laser and explosion.", art
+    """The explosion sound."""
+    s = next(s for s in d["sounds"] if s["name"] == "explosion")
+    step, mid, half = (W - LEFT) / len(s["peaks"]), 196, 96
+    top = [f"{LEFT + i * step:.1f},{mid - max(hi, 0.02) * half:.1f}" for i, (_, hi) in enumerate(s["peaks"])]
+    low = [f"{LEFT + i * step:.1f},{mid - min(lo, -0.02) * half:.1f}" for i, (lo, _) in enumerate(s["peaks"])]
+    return "Game sounds, written as code.", [f'<polygon points="{" ".join(top + low[::-1])}" fill="{INK}"/>']
 
 
 def hexvero(d: dict, colour: str):
-    """The change list between two builds, one bar per change."""
-    a, b = d["builds"]
-    art, y = [], 122
-    for r in d["rows"][:4]:
-        solid, tone = r["sign"] in "+~", INK
-        if solid:
-            art.append(rect(LEFT, y, W, 34))
-            tone = colour
-        else:
-            dash = ' stroke-dasharray="6 5"' if r["sign"] == "?" else ""
-            art.append(rect(LEFT + 1, y + 1, W, 32, "none", f' stroke="{INK}" stroke-width="2"{dash}'))
-        art.append(text(r["sign"], LEFT + 14, y + 23, MONO, 18, tone))
-        art.append(text(r["name"], LEFT + 40, y + 22.5, MONO, 16, tone))
-        y += 42
-    return ("What changed between two builds", "of an Electron app, with file and line."), f"Changes between builds {a} and {b} of an example app.", art
+    """One member that was added between two builds, one that was removed."""
+    added, removed = (next(r["name"].split(".")[-1] for r in d["rows"] if r["sign"] == s) for s in "+−")
+    return "See what changed inside an Electron app.", [
+        rect(LEFT, 124, W, 64), text(f"+ {added}", LEFT + 20, 165, MONO, 25, colour),
+        rect(LEFT + 1.5, 205.5, W, 61, "none", f' stroke="{INK}" stroke-width="3"'), text(f"− {removed}", LEFT + 20, 245, MONO, 25, INK)]
 
 
 def dockdu(d: dict, colour: str):
     """The same disk, counted by docker system df and by dockdu, on one scale."""
     k = (W - 2 * LEFT) / d["total_mib"]
-    base = (d["images_mib"] + d["volumes_mib"]) * k
-    art = []
-    for y, name, total in ((126, "docker system df", d["df_mib"]), (208, "dockdu", d["total_mib"])):
-        art += [text(name, LEFT, y + 14, MONO, 15, INK), text(f"{total:.1f} MiB", W - LEFT, y + 14, MONO, 15, INK, anchor="end"),
-                rect(LEFT, y + 24, base - 3, 40, INK, ' fill-opacity="0.28"')]
-    art.append(rect(LEFT + base + 1, 151, d["shared_cache_mib"] * k - 2, 38, "none", f' stroke="{INK}" stroke-width="2" stroke-dasharray="6 5"'))
-    art.append(rect(LEFT + base, 232, d["logs_mib"] * k, 40))
-    art.append(text("container logs", LEFT + base + 12, 257, SANS, 16, colour))
-    art.append(text("counted twice", LEFT + base + 9, 175, SANS, 15, INK))
-    return ("Where Docker's disk space went,", "including what docker system df misses."), (
-        f'docker system df says {d["df_mib"]:.1f} MiB, dockdu {d["total_mib"]:.1f} MiB.'), art
+    out = []
+    for y, name, mib in ((124, "docker", d["df_mib"]), (204, "dockdu", d["total_mib"])):
+        ink = INK if name == "docker" else colour
+        out.append(rect(LEFT, y, mib * k, 64, INK, ' fill-opacity="0.22"' if name == "docker" else ""))
+        out.append(text(name, LEFT + 20, y + 40, MONO, 20, ink))
+        out.append(text(f"{mib:.0f} MiB", LEFT + mib * k - 18, y + 40, MONO, 20, ink, anchor="end"))
+    return "Find where Docker's disk space went.", out
 
 
 def proxy_scraper(d: dict, colour: str):
-    """1,000 dots for the candidates of one run; the solid ones passed every check."""
-    first, last = d["stages"][0]["count"], d["stages"][-1]["count"]
-    cols, pitch = 50, 7.5
-    good = round(last / first * 1000)
-    # spread the survivors over the field; they have no real position
-    solid = {(137 + i * 211) % 1000 for i in range(good)}
-    small, big = [], []
-    for i in range(1000):
-        x, y, r = LEFT + (i % cols + 0.5) * pitch, 112 + (i // cols + 0.5) * pitch, 5.2 if i in solid else 2.4
-        (big if i in solid else small).append(f"M{x - r:.1f} {y:.1f}a{r} {r} 0 1 0 {2 * r:.1f} 0a{r} {r} 0 1 0 {-2 * r:.1f} 0")
-    art = [f'<path fill="{INK}" fill-opacity="0.3" d="{"".join(small)}"/>',
-           f'<path fill="{INK}" stroke="{colour}" stroke-width="3" d="{"".join(big)}"/>',
-           text(f"{first:,} candidates", LEFT, 285, MONO, 15, INK), text(f"{last:,} passed", W - LEFT, 285, MONO, 15, INK, anchor="end")]
-    return ("Checks public proxies every hour", "and publishes only what works."), f"One run: {first:,} candidates, {last:,} passed.", art
+    """As many dots as it takes to find one candidate that passed."""
+    per_hit = round(d["stages"][0]["count"] / d["stages"][-1]["count"])
+    cols = 24
+    pitch = (W - 2 * LEFT) / cols
+    out = []
+    for i in range(per_hit):
+        x, y = LEFT + (i % cols + 0.5) * pitch, 122 + (i // cols + 0.5) * pitch
+        hit = i == 4 * cols + 16
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{12 if hit else 3.6}" fill="{INK}"'
+                   + (f' stroke="{colour}" stroke-width="5"/>' if hit else ' fill-opacity="0.35"/>'))
+    return "Public proxies, tested every hour.", out
 
 
 def spillage(d: dict, colour: str):
-    """The keys spillage found, blacked out the way it prints them."""
-    art = []
-    for i, r in enumerate(d["found"]):
-        y = 122 + i * 57
-        end = LEFT + text_width(r["key"].rstrip("…"), MONO, 27)
-        art += [text(r["key"].rstrip("…"), LEFT, y + 29, MONO, 27, INK), rect(end + 7, y + 4, W, 34)]
-    return ("Finds the API keys your coding agents", "left behind in their logs."), "Three fake keys, blacked out after their first characters.", art
+    """A key the way spillage prints it: only the first characters."""
+    key = d["found"][-1]["key"].rstrip("…")
+    return "Find API keys in your coding agents' logs.", [
+        text(key, LEFT, 211, MONO, 46, INK), rect(LEFT + text_width(key, MONO, 46) + 12, 160, W, 72)]
 
 
-DRAW = {"plinkfx": (plinkfx, "#FFC44D"), "hexvero": (hexvero, "#FF8A6B"), "dockdu": (dockdu, "#86BDFF"),
-        "proxy-scraper": (proxy_scraper, "#6FD9AE"), "spillage": (spillage, "#C3AEFF")}
+# the colours of the sky in the header, from the horizon up
+DRAW = {"plinkfx": (plinkfx, "#FFC46B"), "hexvero": (hexvero, "#F7936F"), "dockdu": (dockdu, "#EB8FA6"),
+        "proxy-scraper": (proxy_scraper, "#BE9BE6"), "spillage": (spillage, "#929DF2")}
 
 
 # ---------------------------------------------------------------- waveforms
@@ -218,8 +193,8 @@ def main() -> int:
         write(SOURCE, compact(data) + "\n")
     POSTERS.mkdir(parents=True, exist_ok=True)
     for slug, (draw, colour) in DRAW.items():
-        claim, label, art = draw(data[slug], colour)
-        write(POSTERS / f"{slug}.svg", poster(slug, claim, colour, f'{slug}. {" ".join(claim)} {label}', art))
+        claim, art = draw(data[slug], colour)
+        write(POSTERS / f"{slug}.svg", poster(slug, claim, colour, f"{slug}. {claim}", art))
     return 0
 
 

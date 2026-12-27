@@ -75,12 +75,12 @@ def main() -> int:
     save(hero, "header.webp", 28)
 
     # poster: 840 x 600, twice the size it is shown at
-    poster = Image.new("RGB", (840, 600), "#F2DCC0")
-    crop = replace_sky(day, Image.new("RGB", day.size, "#F2DCC0"), 3).crop((330, 90, 1700, 640)).resize((984, 395), Image.LANCZOS)
+    poster = Image.new("RGB", (840, 600), "#FBE3C4")
+    crop = replace_sky(day, Image.new("RGB", day.size, "#FBE3C4"), 3).crop((330, 90, 1700, 640)).resize((984, 395), Image.LANCZOS)
     poster.paste(crop, (-144, 205))
     d = ImageDraw.Draw(poster)
-    spaced(d, (48, 36), "repoville", font("Geist-SemiBold", 64), "#14172F", -1.6)
-    d.text((48, 122), "Any Git repository as a city.\nThis is its own code.", font=font("Geist-Regular", 32), fill="#14172F", spacing=8)
+    spaced(d, (48, 42), "repoville", font("Geist-SemiBold", 76), "#14172F", -2.2)
+    d.text((48, 134), "Your repository as a city.", font=font("Geist-Regular", 34), fill="#14172F")
     save(poster, "repoville.webp", 28, pad=10)
     return 0
 
