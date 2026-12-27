@@ -33,7 +33,7 @@ class Readme(unittest.TestCase):
 
     def test_local_files_exist(self):
         refs = re.findall(r'(?:src|srcset)="\./([^"]+)"', README) + re.findall(r"\]\(((?:docs|data)/[^)]+)\)", README)
-        self.assertGreater(len(refs), 10)
+        self.assertGreater(len(refs), 6)
         for ref in refs:
             self.assertTrue((bp.ROOT / ref).is_file(), ref)
 

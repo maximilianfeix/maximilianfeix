@@ -68,6 +68,7 @@ The proxy-scraper picture is a screenshot of the live list on its website (1280 
 
 ### Kept, but not shown
 
+- **Terminal captures** (`assets/projects/`): the full output behind the posters.
 - **The contribution snake** (`assets/snake/`): GitHub shows the same graph right below the README. [`snake.yml`](../.github/workflows/snake.yml) still works when started by hand; to bring the snake back, add a schedule there and a `<picture>` with the two `github-snake*.svg` files to the README. The `contributions-static-*.svg` files are a still from 27 December 2026 for reduced motion; nothing redraws them any more.
 - **The turning city** (`assets/city/`): four recordings of the repoville demo, day and night, 880 × 440. The header now uses a still from the same demo.
 - **Technology icons** (`assets/icons/`), from [tandpfun/skill-icons](https://github.com/tandpfun/skill-icons) at `7f7e691`, MIT licence.
