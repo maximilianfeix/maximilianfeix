@@ -73,7 +73,7 @@ Python · [v0.10.0 on PyPI](https://pypi.org/project/spillage/) · **[spillage w
 <!--SHIPPED:end-->
 
 <!--NUMBERS:start-->
-<sub>As of 27 Dec 2026 (downloads fetched 27 Dec 2026), public repositories only. Pull requests to my own or my employer's repositories, and 8 that only list or package my projects, are not counted.</sub>
+<sub>As of 28 Dec 2026 (downloads fetched 27 Dec 2026), public repositories only. Pull requests to my own or my employer's repositories, and 8 that only list or package my projects, are not counted.</sub>
 <!--NUMBERS:end-->
 
 <!--DATA:start-->
