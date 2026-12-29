@@ -331,3 +331,8 @@ fetched_at,project,source,package,period,window_start,window_end,value
 2026-12-27T19:28:19Z,hexvero,npm,hexvero,30 days,2026-11-27,2026-12-26,972
 2026-12-27T19:28:19Z,proxy-scraper,pypi,proxy-scraper-cli,30 days,2026-11-27,2026-12-26,1182
 2026-12-27T19:28:19Z,spillage,pypi,spillage,30 days,2026-11-27,2026-12-26,42
+2026-12-29T05:35:45Z,plinkfx,npm,plinkfx,30 days,2026-11-28,2026-12-27,24189
+2026-12-29T05:35:45Z,hexvero,npm,hexvero,30 days,2026-11-28,2026-12-27,1058
+2026-12-29T05:35:45Z,dockdu,github,maximilianfeix/dockdu,all time,,,78
+2026-12-29T05:35:45Z,proxy-scraper,pypi,proxy-scraper-cli,30 days,2026-11-29,2026-12-28,1302
+2026-12-29T05:35:45Z,spillage,pypi,spillage,30 days,2026-11-27,2026-12-26,42
