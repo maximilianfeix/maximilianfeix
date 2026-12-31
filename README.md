@@ -35,7 +35,7 @@ Also: [howmuchai](https://github.com/maximilianfeix/howmuchai) counts commits si
 **[plinkfx](https://github.com/maximilianfeix/plinkfx)** Each sound is a short list of numbers that a 3 kB Web Audio player turns into audio. The tests measure the loudness of every sound (ITU-R BS.1770) against a target for its category and compare its samples with a stored hash. The poster shows the explosion from version 0.3.0.
 
 <!--FACTS:plinkfx:start-->
-TypeScript · [v0.3.0 on npm](https://www.npmjs.com/package/plinkfx) · 25,729 npm downloads in 30 days · 184 stars · **[Listen in the browser](https://maximilianfeix.github.io/plinkfx/)**
+TypeScript · [v0.3.0 on npm](https://www.npmjs.com/package/plinkfx) · 27,205 npm downloads in 30 days · 186 stars · **[Listen in the browser](https://maximilianfeix.github.io/plinkfx/)**
 <!--FACTS:plinkfx:end-->
 
 **[hexvero](https://github.com/maximilianfeix/hexvero)** Reads the packaged files of both builds without running them: IPC channels, the preload bridge, window settings, network hosts. Runs as a CLI, a CI gate and an MCP server. The poster shows two of the changes from `npx hexvero demo`, version 0.12.0.
@@ -53,7 +53,7 @@ Go · [v0.5.0 on GitHub](https://github.com/maximilianfeix/dockdu/releases/tag/v
 **[proxy-scraper](https://github.com/maximilianfeix/proxy-scraper)** Tests up to 150,000 public HTTP and SOCKS proxies per run, about once an hour, and publishes how every check ended, failures included. Comes as a list, a Python API and a CLI. The poster shows the run of 27 December 2026, 18:23 UTC: 679 of 150,000 candidates passed, about one in 221.
 
 <!--FACTS:proxy-scraper:start-->
-Python · [v1.34.1 on PyPI](https://pypi.org/project/proxy-scraper-cli/) · 1,412 PyPI downloads in 30 days · 113 stars · **[Live proxy list](https://proxy-scraper.de/)**
+Python · [v1.34.1 on PyPI](https://pypi.org/project/proxy-scraper-cli/) · 1,420 PyPI downloads in 30 days · 113 stars · **[Live proxy list](https://proxy-scraper.de/)**
 <!--FACTS:proxy-scraper:end-->
 
 **[spillage](https://github.com/maximilianfeix/spillage)** Reads the logs of 14 coding agents, scrubs keys from text logs, and installs hooks for Claude Code, Codex and Gemini CLI that block new leaks. Python standard library only, no network access. The key on the poster is a fake from the test suite.
@@ -73,17 +73,17 @@ Python · [v0.10.0 on PyPI](https://pypi.org/project/spillage/) · **[spillage w
 <!--SHIPPED:end-->
 
 <!--NUMBERS:start-->
-<sub>As of 30 Dec 2026 (downloads fetched 30 Dec 2026), public repositories only. Pull requests to my own or my employer's repositories, and 8 that only list or package my projects, are not counted.</sub>
+<sub>As of 31 Dec 2026 (downloads fetched 31 Dec 2026), public repositories only. Pull requests to my own or my employer's repositories, and 8 that only list or package my projects, are not counted.</sub>
 <!--NUMBERS:end-->
 
 <!--DATA:start-->
 | Figure | Value | Window | Definition | Source | Fetched |
 |---|---|---|---|---|---|
-| plinkfx · npm downloads | 25,729 | 2026-11-29 – 2026-12-28 | Sum of the daily npm downloads of this package in the 30-day window npm reports; packages it depends on are not added. | [api.npmjs.org/downloads/range/last-month/plinkfx](https://www.npmjs.com/package/plinkfx) | 30 Dec 2026 |
-| hexvero · npm downloads | 1,113 | 2026-11-29 – 2026-12-28 | Sum of the daily npm downloads of this package in the 30-day window npm reports; packages it depends on are not added. | [api.npmjs.org/downloads/range/last-month/hexvero](https://www.npmjs.com/package/hexvero) | 30 Dec 2026 |
-| dockdu · GitHub downloads | 78 | all time | Sum of download_count of the 32 program archives (one per OS and CPU) across all 8 releases; checksums and other files are not counted. Homebrew cask installs fetch these archives and are included; go install, container image pulls and git clones are not. | [GitHub API, releases and assets of maximilianfeix/dockdu (all pages)](https://github.com/maximilianfeix/dockdu/releases) | 30 Dec 2026 |
-| proxy-scraper · PyPI downloads | 1,412 | 2026-11-30 – 2026-12-29 | Sum of the daily PyPI downloads without mirrors (pypistats.org, from PyPI's public BigQuery data) over the 30 days up to the last day with figures. | [pypistats.org/api/packages/proxy-scraper-cli/overall?mirrors=false](https://pypistats.org/packages/proxy-scraper-cli) | 30 Dec 2026 |
-| spillage · PyPI downloads | 39 | 2026-11-30 – 2026-12-29 | Sum of the daily PyPI downloads without mirrors (pypistats.org, from PyPI's public BigQuery data) over the 30 days up to the last day with figures. | [pypistats.org/api/packages/spillage/overall?mirrors=false](https://pypistats.org/packages/spillage) | 30 Dec 2026 |
+| plinkfx · npm downloads | 27,205 | 2026-11-30 – 2026-12-29 | Sum of the daily npm downloads of this package in the 30-day window npm reports; packages it depends on are not added. | [api.npmjs.org/downloads/range/last-month/plinkfx](https://www.npmjs.com/package/plinkfx) | 31 Dec 2026 |
+| hexvero · npm downloads | 1,134 | 2026-11-30 – 2026-12-29 | Sum of the daily npm downloads of this package in the 30-day window npm reports; packages it depends on are not added. | [api.npmjs.org/downloads/range/last-month/hexvero](https://www.npmjs.com/package/hexvero) | 31 Dec 2026 |
+| dockdu · GitHub downloads | 78 | all time | Sum of download_count of the 32 program archives (one per OS and CPU) across all 8 releases; checksums and other files are not counted. Homebrew cask installs fetch these archives and are included; go install, container image pulls and git clones are not. | [GitHub API, releases and assets of maximilianfeix/dockdu (all pages)](https://github.com/maximilianfeix/dockdu/releases) | 31 Dec 2026 |
+| proxy-scraper · PyPI downloads | 1,420 | 2026-12-01 – 2026-12-30 | Sum of the daily PyPI downloads without mirrors (pypistats.org, from PyPI's public BigQuery data) over the 30 days up to the last day with figures. | [pypistats.org/api/packages/proxy-scraper-cli/overall?mirrors=false](https://pypistats.org/packages/proxy-scraper-cli) | 31 Dec 2026 |
+| spillage · PyPI downloads | 39 | 2026-11-30 – 2026-12-29 | Sum of the daily PyPI downloads without mirrors (pypistats.org, from PyPI's public BigQuery data) over the 30 days up to the last day with figures. | [pypistats.org/api/packages/spillage/overall?mirrors=false](https://pypistats.org/packages/spillage) | 31 Dec 2026 |
 <!--DATA:end-->
 
 A failed fetch keeps the last valid figure with its original date; it never shows up as zero. Each successful fetch is appended to [`data/downloads.csv`](data/downloads.csv). A download is not a user or a unique install. How this profile is built: [`docs/MAINTAINING.md`](docs/MAINTAINING.md).
